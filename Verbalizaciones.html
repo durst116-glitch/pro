@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verbalizaciones</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+/* Layout: light theme only. Control bar → KPI strip → asesores table → hours + verbalizaciones → detalle por asesor (selector) */
+:root{
+  --bg:#f6f9fd; --surface:#ffffff; --surface-2:#eef3fa; --line:#dde5f0;
+  --ink:#1c2636; --ink-2:#4f5b6e; --ink-3:#8590a2;
+  --accent:#2f6fde; --accent-soft:#e6efff; color-scheme:light;
+  --good:#127a4b; --good-soft:#dcf3e7; --warn:#a15c00; --warn-soft:#fdefd6; --bad:#b4232f; --bad-soft:#fbe1e3; --mid:#8a94a6;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif; --f-data:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.05rem;font-weight:700}
+.eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.num{font-family:var(--f-data);font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.hd-l{display:grid;gap:4px;min-width:0}
+.src{color:var(--ink-2);font-size:.88rem}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.drop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.btn{font:600 .88rem var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop small{color:var(--ink-3)}
+.msg{font-size:.85rem;color:var(--bad)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.fld{display:grid;gap:4px}
+.fld label{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.fld input,.fld select{font:500 .9rem var(--f-body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0}
+.fld input[type=number]{width:80px}
+.fld.grow{flex:1 1 180px}
+.fld.grow input{width:100%}
+.kpis{display:grid;grid-template-columns:minmax(260px,1.4fr) repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpi{background:var(--surface);padding:14px 16px;display:grid;gap:6px;align-content:start;min-width:0}
+.kpi .v{font-family:var(--f-display);font-size:1.7rem;font-weight:800;line-height:1}
+.kpi .s{font-size:.8rem;color:var(--ink-2)}
+.kpi.main .v{font-size:2.6rem}
+.dist{display:flex;height:10px;border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.dist i{display:block;height:100%}
+.dist .p{background:var(--good)} .dist .n{background:var(--mid)} .dist .d{background:var(--bad)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--ink-2)}
+.legend b{font-family:var(--f-data);font-weight:600;color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.panel-h{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:14px 16px 10px}
+.panel-h p{margin:0;color:var(--ink-3);font-size:.82rem}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th{font:600 .7rem var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th:first-child,td:first-child{text-align:left;padding-left:16px}
+th[aria-sort] {color:var(--accent)}
+td{padding:10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--surface-2)}
+tr.sel td{background:var(--accent-soft)}
+.who{display:grid;gap:2px}
+.who b{font-weight:600}
+.who span{font-family:var(--f-data);font-size:.75rem;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:58px;font:700 .95rem var(--f-data);padding:3px 8px;border-radius:6px}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.na{background:var(--surface-2);color:var(--ink-3)}
+.chip{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.bad{border-color:transparent;background:var(--bad-soft);color:var(--bad)}
+.chip.good{border-color:transparent;background:var(--good-soft);color:var(--good)}
+.chip.warn{border-color:transparent;background:var(--warn-soft);color:var(--warn)}
+.mini{width:110px;margin-left:auto}
+.vc{font-family:var(--f-data);font-weight:600}
+.vc.has{color:var(--accent)}
+.detail td{padding:0;background:var(--surface-2)}
+.detail .in{padding:12px 16px 16px;display:grid;gap:10px}
+.sub{width:100%;min-width:760px;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sub th{cursor:default;font-size:.66rem}
+.sub td{font-size:.85rem;padding:7px 10px}
+.sub .vt td{text-align:left;padding:4px 16px 10px;color:var(--ink);border-bottom:1px solid var(--line)}
+.q{display:block;border-left:3px solid var(--accent);padding:2px 0 2px 10px;font-style:italic}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.kpi.main{grid-column:1/-1}}
+.hours{padding:4px 16px 16px;display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:48px 1fr 64px;gap:10px;align-items:center;font-size:.85rem}
+.hr .bar{height:18px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.hr .bar i{display:block;height:100%;border-radius:4px}
+.hr .t{text-align:right}
+.feed{padding:0 16px 16px;display:grid;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 .8rem var(--f-body);background:var(--surface);color:var(--ink-2);border:0;padding:6px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.vcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.vcard.neg{border-left:4px solid var(--bad)}
+.vcard.pos{border-left:4px solid var(--good)}
+.vtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.vtop .when{font-family:var(--f-data);font-size:.8rem;color:var(--ink-2)}
+.vtext{font-size:1rem;line-height:1.5;margin:0;white-space:pre-line}
+.vmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--ink-2)}
+.empty{padding:20px 16px;color:var(--ink-3)}
+
+.asel{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.asel select{font:600 .95rem var(--f-body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.achips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+.achip{font:600 .8rem var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 10px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.achip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.achip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.achip:focus-visible,.asel select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.abody{padding:4px 16px 18px;display:grid;gap:16px;border-top:1px solid var(--line)}
+.ahead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:14px}
+.ahead h3{font-size:1.35rem;font-weight:800}
+.ahead .code{font-family:var(--f-data);color:var(--ink-3);font-size:.85rem}
+.acards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.acard{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:grid;gap:4px;align-content:start}
+.acard .v{font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1.1}
+.acard .s{font-size:.78rem;color:var(--ink-2)}
+.acard.big{grid-column:span 2}
+@media (max-width:520px){.acard.big{grid-column:1/-1}}
+.attrs{display:grid;gap:8px}
+.attr{display:grid;grid-template-columns:minmax(110px,150px) 1fr 40px;gap:10px;align-items:center;font-size:.85rem}
+.attr .bar{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden}
+.attr .bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.blk{display:grid;gap:10px;min-width:0}
+.blk h4{margin:0;font:700 .95rem var(--f-display)}
+
+.trend-wrap{overflow-x:auto;padding:0 16px 16px}
+.trend{position:relative;display:flex;align-items:flex-end;gap:6px;height:210px;padding-top:22px;min-width:min-content;border-bottom:1px solid var(--line)}
+.tcol{flex:1 0 46px;max-width:90px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;z-index:1}
+.tcol .val{font:600 .78rem var(--f-data);margin-bottom:4px}
+.tcol .b{width:70%;max-width:44px;border-radius:5px 5px 0 0;min-height:3px}
+.tlab{display:flex;gap:6px;min-width:min-content;padding-top:6px}
+.tlab span{flex:1 0 46px;max-width:90px;text-align:center;font-size:.72rem;color:var(--ink-2);line-height:1.25}
+.tlab small{display:block;color:var(--ink-3);font-family:var(--f-data)}
+.metaline{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink-3);z-index:0}
+.metaline span{position:absolute;right:0;top:-18px;font-size:.7rem;color:var(--ink-3);background:var(--surface);padding:0 4px}
+.zeroline{position:absolute;left:0;right:0;border-top:1px solid var(--line);z-index:0}
+.mx{min-width:0}
+.mx td,.mx th{text-align:center}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.mx th{cursor:default}
+.mcell{display:inline-grid;gap:1px;justify-items:center;min-width:52px;padding:4px 6px;border-radius:6px;font:700 .9rem var(--f-data)}
+.mcell small{font:500 .68rem var(--f-data);opacity:.8}
+.mcell.good{background:var(--good-soft);color:var(--good)} .mcell.warn{background:var(--warn-soft);color:var(--warn)} .mcell.bad{background:var(--bad-soft);color:var(--bad)} .mcell.na{color:var(--ink-3)}
+.more{justify-self:center}
+.loading{font-size:.85rem;color:var(--accent);font-weight:600}
+.exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.exbar .lbl{margin-right:auto;display:grid;gap:2px}
+.exbar .lbl b{font:700 .95rem var(--f-display)}
+.exbar .lbl span{font-size:.8rem;color:var(--ink-3)}
+.exsep{flex-basis:100%;height:0}
+.exsub{font-size:.8rem;font-weight:600;color:var(--ink-2)}
+.vbtn{border-color:var(--accent);color:var(--accent)}
+.selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.selbar .selt{display:grid;gap:1px;margin-right:auto}
+.selbar .selt b{font:700 .9rem var(--f-display)}
+.selbar .selt span{font-size:.8rem;color:var(--ink-2)}
+.selbar .selt small{font-size:.74rem;color:var(--ink-3);max-width:46ch}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.vpick{display:inline-flex;gap:8px;align-items:center;font-size:.82rem;font-weight:600;color:var(--accent);cursor:pointer;width:fit-content}
+.vpick input{width:17px;height:17px;accent-color:var(--accent)}
+.vcard.picked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.vsec{border-color:var(--accent)}
+.vstep{padding:0 16px 8px}
+.achip .ck{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line);font-size:.7rem;line-height:1}
+.achip[aria-pressed=true] .ck{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.achip .cnt{font-family:var(--f-data);font-weight:600;color:var(--ink-3)}
+.achip.dim{opacity:.6}
+.vgroup{display:grid;gap:10px}
+.vgh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+.vgh b{font:700 1rem var(--f-display);margin-right:8px}
+.vgh span{font-size:.8rem;color:var(--ink-3);font-family:var(--f-data)}
+.vgm{display:flex;gap:10px;align-items:center}
+.vgm span:last-child{font-family:var(--f-body);color:var(--ink-2)}
+.aclf{margin:0 16px 10px;background:var(--surface-2);border:0}
+.aclcount{margin:0;padding:0 16px 8px;font-weight:600;color:var(--ink-2)}
+.aclsum{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.aclchip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.82rem}
+.aclchip b{font-weight:700}
+.aclchip .pill{min-width:40px;font-size:.8rem;padding:1px 6px}
+.vcard.acl{border-left:4px solid var(--bad)}
+.nov{font-size:.85rem;font-weight:600;color:var(--warn)}
+.rgrid{display:flex;flex-wrap:wrap;gap:6px}
+.rg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:2px 3px 2px 8px;font-size:.78rem;color:var(--ink-2)}
+.rg b{font-family:var(--f-data);font-size:.82rem;padding:1px 6px;border-radius:5px}
+.rg b.good{background:var(--good-soft);color:var(--good)} .rg b.warn{background:var(--warn-soft);color:var(--warn)} .rg b.bad{background:var(--bad-soft);color:var(--bad)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.ficha{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);display:grid;align-content:start}
+.ficha.picked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ficha .fh{display:flex;justify-content:space-between;gap:8px;background:var(--ink);color:var(--surface);padding:7px 10px;font-weight:700;font-size:.85rem}
+.ficha .fh .num{font-weight:400;font-size:.75rem;opacity:.85}
+.ficha table{width:100%;min-width:0;border-collapse:collapse}
+.ficha th{background:var(--accent);color:#fff;text-transform:none;letter-spacing:0;font:600 .8rem var(--f-body);text-align:center;padding:6px 8px;width:46%;border-bottom:1px solid rgba(255,255,255,.35);cursor:default;white-space:normal}
+.ficha td{padding:6px 10px;font-size:.86rem;text-align:left;border-bottom:1px solid var(--line)}
+.ficha th:first-child,.ficha td:first-child{padding-left:8px;text-align:center}
+.ficha td.score,.ficha td.cat{text-align:center;font:700 .92rem var(--f-data)}
+.ficha td.good{background:var(--good-soft);color:var(--good)} .ficha td.warn{background:var(--warn-soft);color:var(--warn)} .ficha td.bad{background:var(--bad-soft);color:var(--bad)}
+.ficha td.verb{white-space:pre-line;line-height:1.4}
+.ficha .vpick{margin:8px 10px}
+.tsum{min-width:560px}
+.tsum td,.tsum th{text-align:center} .tsum td:first-child,.tsum th:first-child{text-align:left}
+.tsum tr.tot td{background:var(--accent-soft)}
+.exmsg{font-size:.82rem;font-weight:600;flex-basis:100%;min-height:1em}
+.exin{margin:0 16px 12px}
+.ico{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+#correoTxt{width:100%;min-height:200px;font:400 .85rem var(--f-body);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface-2);color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.vcard,tr.row td{transition:background .15s}}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="hd-l">
+      <span class="eyebrow">Encuestas Qualtrics · tNPS por asesor</span>
+      <h1>Verbalizaciones</h1>
+      <div class="src" id="src"></div>
+    </div>
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls" multiple hidden>
+      <button class="btn primary" id="pick" type="button">Subir archivo</button>
+      <button class="btn" id="clear" type="button">Quitar datos</button>
+      <small>CSV o Excel de Qualtrics. Puedes subir varios días; las encuestas repetidas se cuentan una vez.</small>
+      <span class="msg" id="msg" role="status"></span>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="Filtros">
+    <div class="fld"><label for="fPer">Periodo</label><select id="fPer"><option value="all">Todo el archivo</option></select></div>
+    <div class="fld"><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+    <div class="fld"><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+    <div class="fld"><label for="fTipo">Tipo de cliente</label><select id="fTipo"><option value="">Todos</option></select></div>
+    <div class="fld"><label for="fMotivo">Motivo</label><select id="fMotivo"><option value="">Todos</option></select></div>
+    <div class="fld grow"><label for="fBuscar">Buscar asesor</label><input type="search" id="fBuscar" placeholder="Nombre o clave"></div>
+    <div class="fld"><label for="fMeta">Meta tNPS</label><input type="number" id="fMeta" value="80" min="-100" max="100" step="1"></div>
+  </section>
+
+  <div class="exbar">
+    <div class="lbl"><b>Compartir resultados generales</b><span>Con los filtros y el periodo seleccionados</span></div>
+    <button class="btn needs-dl" type="button" id="xGen" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel general</button>
+    <button class="btn needs-dl" type="button" id="iGen" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen general</button>
+    <span class="exmsg" id="exMsg" role="status"></span>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores generales"></section>
+
+  <section class="panel vsec" id="teamSec" aria-label="Mi equipo">
+    <div class="panel-h">
+      <div style="display:grid;gap:2px"><h2>Mi equipo</h2><p id="teamInfo"></p></div>
+      <div class="seg" role="group" aria-label="Fichas a mostrar">
+        <button type="button" data-tv="verb" aria-pressed="true">Con verbalización</button>
+        <button type="button" data-tv="det" aria-pressed="false">Detractores</button>
+        <button type="button" data-tv="all" aria-pressed="false">Todas</button>
+      </div>
+    </div>
+    <div class="vstep"><span class="eyebrow">1 · Marca a los integrantes de tu equipo · se guardan en este navegador</span></div>
+    <div class="achips" id="teamChips" role="group" aria-label="Integrantes de mi equipo"></div>
+    <div class="exbar exin">
+      <div class="fld"><label for="teamFocus">2 · Revisar</label><select id="teamFocus"><option value="">Todo el equipo</option></select></div>
+      <div class="lbl"></div>
+      <button class="btn" type="button" id="teamClear">Quitar a todos</button>
+      <button class="btn needs-dl vbtn" type="button" id="xTeam" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel de mi equipo</button>
+      <button class="btn needs-dl vbtn" type="button" id="iTeam" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen de mi equipo</button>
+      <span class="exmsg" id="teamMsg" role="status"></span>
+    </div>
+    <div id="teamSum" style="padding:0 16px 12px"></div>
+    <div class="feed" id="teamList"></div>
+  </section>
+
+  <section class="panel vsec" id="verbSec" aria-label="Verbalizaciones por asesor">
+    <div class="panel-h">
+      <div style="display:grid;gap:2px"><h2>Verbalizaciones por asesor</h2><p id="vscope"></p></div>
+      <div class="seg" role="group" aria-label="Filtrar verbalizaciones">
+        <button type="button" data-vf="all" aria-pressed="true">Todas</button>
+        <button type="button" data-vf="det" aria-pressed="false">De detractores</button>
+      </div>
+    </div>
+    <div class="vstep"><span class="eyebrow">1 · Elige uno o varios asesores</span></div>
+    <div class="achips" id="vchips" role="group" aria-label="Asesores para verbalizaciones"></div>
+    <div class="exbar exin">
+      <div class="lbl"><b>2 · Genera el reporte de verbalizaciones</b><span>Incluye todas las verbalizaciones de los asesores elegidos, con el filtro y el periodo actuales</span></div>
+      <button class="btn needs-dl vbtn" type="button" id="vxRep" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel de verbalizaciones</button>
+      <button class="btn needs-dl vbtn" type="button" id="viRep" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen de verbalizaciones</button>
+      <span class="exmsg" id="vrMsg" role="status"></span>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section class="panel" id="aclSec" aria-label="Posibles aclaraciones">
+    <div class="panel-h">
+      <div style="display:grid;gap:2px"><h2>Posibles aclaraciones</h2><p>Detractores que no dejaron verbalización y calificaron positivo todos los demás rubros. Aplica a los asesores elegidos arriba.</p></div>
+    </div>
+    <div class="filters aclf">
+      <div class="fld"><label for="aThr">Rubros positivos desde</label><select id="aThr"><option value="9" selected>9 (9–10)</option><option value="8">8 (8–10)</option><option value="7">7 (7–10)</option></select></div>
+      <div class="fld"><label for="aMode">Rubros a revisar</label><select id="aMode"><option value="todos" selected>Todos los demás rubros</option><option value="asesor">Solo rubros del asesor</option></select></div>
+      <label class="vpick" for="aPas" style="align-self:center"><input type="checkbox" id="aPas"> Incluir pasivos (7–8)</label>
+      <button class="btn needs-dl vbtn" type="button" id="xAcl" hidden style="margin-left:auto"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel de posibles aclaraciones</button>
+      <span class="exmsg" id="aclMsg" role="status"></span>
+    </div>
+    <p class="aclcount" id="aclCount"></p>
+    <div class="aclsum" id="aclSum"></div>
+    <div class="feed" id="aclList"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h">
+      <h2>Evolución del tNPS</h2>
+      <div class="seg" role="group" aria-label="Agrupar por">
+        <button type="button" data-g="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-g="dia" aria-pressed="false">Día</button>
+        <button type="button" data-g="sem" aria-pressed="false">Semana</button>
+        <button type="button" data-g="mes" aria-pressed="false">Mes</button>
+      </div>
+    </div>
+    <div id="trend"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h">
+      <h2>Estatus por asesor</h2>
+      <p>Toca un asesor para abrir su detalle abajo. Menos de 5 encuestas = muestra baja.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="asesor">Asesor</th><th data-k="n">Encuestas</th><th data-k="tnps">tNPS</th><th data-k="dist">Promotor / Pasivo / Detractor</th>
+          <th data-k="q5">Sat. asesor</th><th data-k="q10">Atributos asesor</th><th data-k="esp">Tiempo espera</th>
+          <th data-k="res">Resolución</th><th data-k="of">Ofrecimiento</th><th data-k="vc">Verbalizaciones</th><th data-k="pa">Posibles aclaraciones</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="mxSec" hidden>
+    <div class="panel-h"><h2>tNPS por asesor y mes</h2><p>Número grande = tNPS · número chico = encuestas</p></div>
+    <div class="tbl-wrap"><table class="mx" id="mx"></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h"><h2>tNPS por hora de atención</h2><p>Barra = encuestas; color = tNPS vs meta</p></div>
+    <div class="hours" id="hours"></div>
+  </section>
+
+  <section class="panel" id="asesorSec" aria-label="Detalle por asesor">
+    <div class="panel-h">
+      <h2>Detalle por asesor</h2>
+      <div class="asel"><label for="fAsesor" class="eyebrow">Seleccionar asesor</label><select id="fAsesor"></select></div>
+    </div>
+    <div class="achips" id="achips" role="group" aria-label="Asesores"></div>
+    <div class="exbar exin">
+      <div class="lbl"><b>Enviar al asesor</b><span>Genera su reporte para adjuntarlo en el correo</span></div>
+      <button class="btn needs-dl" type="button" id="xAse" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel del asesor</button>
+      <button class="btn needs-dl" type="button" id="iAse" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen del asesor</button>
+      <button class="btn primary" type="button" id="cAse">Copiar texto para correo</button>
+      <span class="exsep" aria-hidden="true"></span>
+      <span class="exsub">Enfocado en verbalizaciones:</span>
+      <button class="btn needs-dl vbtn" type="button" id="xVer" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel de verbalizaciones</button>
+      <button class="btn needs-dl vbtn" type="button" id="iVer" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6A1.5 1.5 0 0 1 12.5 11H7l-3.5 3v-3h0A1.5 1.5 0 0 1 2 9.5z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen de verbalizaciones</button>
+      <span class="exmsg" id="exMsg2" role="status"></span>
+      <textarea id="correoTxt" hidden aria-label="Texto para correo" readonly></textarea>
+    </div>
+    <div class="abody" id="abody"></div>
+  </section>
+</div>
+
+<script>
+const SAMPLE = [{"id":"R_75MCAxv0eOg3OXn","asesor":"NOGAL MARTINEZ OSCAR","cod":"XOB816C","pv":"Plaza Aragon","fecha":"2026-10-16T15:18:03","resp":"2026-10-16T15:48:25","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":5.0,"q5":10.0,"res":true,"esp":0.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":false,"v":[{"t":"Comentario","x":"Es mucho tiempo de espera para solo abrir como\n2 taquillas","tema":"Tiempo de espera/Rapidez en la atención"}],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_5YGjTASdFEMh5ic","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T15:12:23","resp":"2026-10-16T15:16:34","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_6lS6UVo6FDPUQZX","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T14:53:02","resp":"2026-10-16T14:57:12","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"25","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3GWaxTreOSFMeRE","asesor":"GONZALEZ CASTILLO NANCY ADRIANA","cod":"XOB4DB3","pv":"Plaza Aragon","fecha":"2026-10-16T13:14:33","resp":"2026-10-16T14:42:27","tipo":"POSPAGO","motivo":"Aclaración / Cobros no reconocidos  / Consumo de datos / Problemas con Recargas","nps":7.0,"q5":10.0,"res":true,"esp":1.0,"tra":8.0,"fac":7.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares,22","ex":[["La explicación que le dio sobre por qué ocurrió el problema",8.0],["La manera en que Telcel manejó su aclaración",8.0]]},{"id":"R_1PzIAZ1HVa1p82Z","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T14:19:39","resp":"2026-10-16T14:23:18","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_1qCZsKZmPkDQesE","asesor":"SALDIVAR JUAREZ ARIANA","cod":"XOB99CC","pv":"Plaza Aragon","fecha":"2026-10-16T11:39:51","resp":"2026-10-16T14:11:01","tipo":"PREPAGO","motivo":"Solicitar Información","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Internet en tu casa","ex":[["Las promociones ofrecidas",10.0]]},{"id":"R_5Ckou13I8QFSw1X","asesor":"RICARDO TELLO MARIN","cod":"XOBAAAC","pv":"Plaza Aragon","fecha":"2026-10-16T13:16:08","resp":"2026-10-16T13:48:22","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":0.0,"fac":null,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[["Los requisitos que le solicitaron",10.0],["La claridad y congruencia de la información otorgada en los diferentes canales de atención.",10.0]]},{"id":"R_7mWtYE62GezCjAW","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T13:40:12","resp":"2026-10-16T13:46:59","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_1dca2iXjxakgk8z","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:38:18","resp":"2026-10-16T13:41:49","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[]},{"id":"R_54wh8zFTxjcZdtL","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:26:38","resp":"2026-10-16T13:30:50","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_1tHHDJF5MP6JSYF","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:19:04","resp":"2026-10-16T13:24:37","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3nSnpX362d3yBTo","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:42:13","resp":"2026-10-16T12:52:19","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":false,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[]},{"id":"R_3anu3iIHU68sFIF","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T12:39:49","resp":"2026-10-16T12:44:47","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[{"t":"Comentario","x":"Gracias","tema":"Todo bien/estoy satisfecho"}],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19,22","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_31LTOGgtQEyxWaP","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:17:40","resp":"2026-10-16T12:37:24","tipo":"PREPAGO","motivo":"","nps":9.0,"q5":null,"res":null,"esp":null,"tra":null,"fac":null,"q10":[null,null,null,null,null],"of":null,"v":[],"rt":"","prod":"","ex":[]},{"id":"R_71hZJIKTPVejtjt","asesor":"SALDIVAR JUAREZ ARIANA","cod":"XOB99CC","pv":"Plaza Aragon","fecha":"2026-10-16T11:01:21","resp":"2026-10-16T12:33:33","tipo":"PREPAGO","motivo":"Compra de equipo / Activación de servicios, paquetes / Telcel UP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"22","ex":[["La explicación que le dieron sobre las políticas de garantía de su equipo",10.0],["Relación calidad/precio del equipo",10.0],["La experiencia con el área de cajas al momento de realizar su pago",10.0],["Opciones adquirir equipo",10.0]]},{"id":"R_5Q92puFl3bm7xFD","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:06:22","resp":"2026-10-16T12:13:41","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_68PbldXnuERGOLe","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T12:03:07","resp":"2026-10-16T12:11:23","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0],["La claridad y congruencia de la información otorgada en los diferentes canales de atención.",10.0]]},{"id":"R_506SWfVNbD3T97u","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T11:53:25","resp":"2026-10-16T11:58:09","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_61RB6GNmYSrfitM","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T10:20:22","resp":"2026-10-16T10:26:21","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_67IZw1nzEN2J4Pv","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T10:20:04","resp":"2026-10-16T10:26:21","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[]},{"id":"R_5Qhkamx74zUqMlC","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T10:13:04","resp":"2026-10-16T10:18:55","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_1J3gI65pk8J2Chg","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T10:09:38","resp":"2026-10-16T10:16:43","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3NFhxh2Thb2ernp","asesor":"GONZALEZ CASTILLO NANCY ADRIANA","cod":"XOB4DB3","pv":"Plaza Aragon","fecha":"2026-10-16T10:01:54","resp":"2026-10-16T10:14:09","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares","ex":[["Los requisitos que le solicitaron",10.0]]}];
+const SAMPLE_LABEL = "Qualtrix .csv · 16 oct 2026";
+let DATA = SAMPLE.slice(), SOURCE = SAMPLE_LABEL;
+const state = {team:loadTeam(), tv:"verb", tfocus:"", teamN:24, acl:{thr:9,mode:"todos",pas:false}, vAses:new Set(), sort:"tnps", dir:-1, sel:"", vf:"all", g:"auto", feedN:30, encN:50, vsel:new Set(), vselOwner:""};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Parsing ---------- */
+const AN = /\s-\s*(Sentiment|Topic|Parent|Actionability|Effort|Emotion)/i;
+const VB = [["Q17 -","Comentario"],["Q9b -","Comentario adicional"],["Q7 razones no resolucion","No resolución"],["Q19 Razones No satisfaccion","No satisfacción"],["Falta Gama","Falta de gama"]];
+function num(v){ if(v===null||v===undefined) return null; if(typeof v==="number") return isFinite(v)?v:null; const s=String(v).trim(); if(s===""||isNaN(Number(s))) return null; return Number(s); }
+function pad(n){return String(n).padStart(2,"0")}
+function toIso(v){
+  if(v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}T${pad(v.getHours())}:${pad(v.getMinutes())}:${pad(v.getSeconds())}`;
+  const s=String(v??"").trim(); if(!s) return "";
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${pad(m[6]||0)}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?/); // d/m/aaaa h:mm
+  if(m){ const y=m[3].length===2?"20"+m[3]:m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}T${pad(m[4])}:${m[5]}:${pad(m[6]||0)}`; }
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if(m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}T00:00:00`;
+  return "";
+}
+function normalize(rows){
+  const H=(rows[0]||[]).map(h=>String(h??"").trim()), D=rows.slice(1).filter(r=>r.some(c=>String(c??"").trim()!==""));
+  const f=p=>H.findIndex(p);
+  const rec=H.map((h,i)=>h.toLowerCase().includes("recomiende")?i:-1).filter(i=>i>=0);
+  if(!rec.length) throw new Error("No encontré la pregunta de recomendación (tNPS). Revisa que sea el export de resultados de Qualtrics.");
+  const recI=rec.reduce((b,i)=>D.filter(r=>num(r[i])!==null).length > D.filter(r=>num(r[b])!==null).length ? i : b, rec[0]);
+  const I={id:f(h=>h==="ID Respuesta"),rid:f(h=>h==="_recordId"||h==="ResponseId"||h==="Response ID"),asesor:f(h=>h==="Atendido por"),cod:f(h=>h==="Asesor"),pv:f(h=>h==="Nombre Punto Venta"),
+    fecha:f(h=>h.startsWith("fechayHora")),resp:f(h=>h.startsWith("Survey Metadata - Recorded Date")||h.startsWith("Recorded Date")),tipo:f(h=>h==="Tipo_Cliente"),
+    motivo:f(h=>h==="motivo_1"),motivo2:f(h=>h==="Q90 Motivo"),q5:f(h=>h.startsWith("Q5 -")),q6:f(h=>h.startsWith("Q6 -")),esp:f(h=>h==="Q9 - Tiempo de espera"),
+    tra:f(h=>h.startsWith("Q9 - Tiempo para realizar")),fac:f(h=>h.startsWith("Q9 - Facilidad")),of:f(h=>h==="Ofrecimiento"),prod:f(h=>h==="Producto ofrecido")};
+  const EX=H.map((h,i)=>/^(Q100|Q89) /.test(h)&&!/^(Q100|Q89) (NPS|R) /.test(h)?i:-1).filter(i=>i>=0);
+  const Q10=["Q10 Amabilidad","Q10 Orientación","Q10 Nivel de conocimiento","Q10 Claridad","Q10 Interés"].map(p=>f(h=>h.startsWith(p)));
+  const VI=VB.map(([p,lab])=>[lab,f(h=>h.startsWith(p)&&!AN.test(h)),f(h=>h.startsWith(p)&&/- Topics$/.test(h)),f(h=>h.startsWith(p)&&/- Sentiment$/.test(h))]);
+  const g=(r,i)=>i>=0&&i<r.length&&r[i]!==null&&r[i]!==undefined ? (r[i] instanceof Date ? r[i] : String(r[i]).trim()) : "";
+  const yn=x=>!x?null:/^s/i.test(String(x));
+  return D.map(r=>{
+    const v=[];
+    VI.forEach(([lab,b,t,s])=>{const tx=g(r,b); if(tx&&num(tx)===null) v.push({t:lab,x:String(tx),tema:String(g(r,t))});});
+    const s=k=>g(r,I[k]);
+    return {id:String(s("id")||s("rid")||""), asesor:String(s("asesor")||s("cod")||"Sin asesor"), cod:String(s("cod")), pv:String(s("pv")), fecha:toIso(s("fecha"))||toIso(s("resp")), resp:toIso(s("resp")),
+      tipo:String(s("tipo")), motivo:String(s("motivo")||s("motivo2")), nps:num(g(r,recI)), q5:num(s("q5")), res:yn(s("q6")), esp:num(s("esp")), tra:num(s("tra")), fac:num(s("fac")),
+      q10:Q10.map(i=>num(g(r,i))), of:yn(s("of")), v, rt:String(s("q6")), prod:String(s("prod")), ex:EX.map(i=>[H[i].replace(/^(Q100|Q89) /,""),num(g(r,i))]).filter(x=>x[1]!==null)};
+  });
+}
+async function readFile(file){
+  const buf=await file.arrayBuffer();
+  let wb;
+  if(/\.(xlsx|xls)$/i.test(file.name)) wb=XLSX.read(buf,{type:"array",cellDates:true});
+  else{
+    const b=new Uint8Array(buf); let enc="utf-8";
+    if(b[0]===0xFF&&b[1]===0xFE) enc="utf-16le"; else if(b[0]===0xFE&&b[1]===0xFF) enc="utf-16be";
+    const txt=new TextDecoder(enc).decode(buf);
+    wb=XLSX.read(txt,{type:"string",raw:true});
+  }
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  return normalize(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}));
+}
+async function loadFiles(files){
+  const msg=$("#msg"); msg.textContent=""; msg.className="msg";
+  if(files.length){ msg.textContent="Procesando archivo…"; msg.className="msg loading"; await new Promise(r=>setTimeout(r,30)); }
+  if(!files.length) return;
+  if(typeof XLSX==="undefined"){ msg.textContent="No se pudo cargar el lector de archivos. Revisa tu conexión y vuelve a intentar."; return; }
+  const fresh = SOURCE===SAMPLE_LABEL ? [] : DATA.slice();
+  const seen=new Set(fresh.map(r=>r.id).filter(Boolean)); const names=[]; let added=0, dup=0;
+  for(const file of files){
+    try{
+      const recs=await readFile(file); names.push(file.name);
+      recs.forEach(r=>{ if(r.id&&seen.has(r.id)){dup++;return;} if(r.id) seen.add(r.id); fresh.push(r); added++; });
+    }catch(e){ msg.textContent=`${file.name}: ${e.message}`; }
+  }
+  if(msg.textContent==="Procesando archivo…"){ msg.textContent=""; msg.className="msg"; }
+  if(!added && !fresh.length){ if(!msg.textContent) msg.textContent="El archivo no tiene encuestas."; return; }
+  DATA=fresh; SOURCE=(SOURCE===SAMPLE_LABEL||!SOURCE?"":SOURCE+" + ")+names.join(", ");
+  if(dup) msg.textContent=`${dup} encuesta(s) repetida(s) omitida(s).`;
+  fillPer(); resetDates(); fillSelects(); render();
+}
+
+/* ---------- Metrics ---------- */
+const avg=a=>{const x=a.filter(v=>v!==null&&v!==undefined); return x.length? x.reduce((s,v)=>s+v,0)/x.length : null;};
+const pct=a=>{const x=a.filter(v=>v!==null&&v!==undefined); return x.length? x.filter(Boolean).length/x.length*100 : null;};
+function metrics(rows){
+  const sc=rows.map(r=>r.nps).filter(v=>v!==null);
+  const P=sc.filter(v=>v>=9).length, D=sc.filter(v=>v<=6).length, N=sc.length-P-D;
+  return {n:rows.length, nn:sc.length, P, N, D, tnps: sc.length? (P-D)/sc.length*100 : null,
+    q5:avg(rows.map(r=>r.q5)), q10:avg(rows.map(r=>avg(r.q10||[]))), esp:avg(rows.map(r=>r.esp)), tra:avg(rows.map(r=>r.tra)),
+    res:pct(rows.map(r=>r.res)), of:pct(rows.map(r=>r.of)), vc:rows.reduce((s,r)=>s+r.v.length,0)};
+}
+const meta=()=>{const m=num($("#fMeta").value); return m===null?80:m;};
+function band(t){ if(t===null) return "na"; const m=meta(); return t>=m?"good":t>=m-20?"warn":"bad"; }
+const fmt=(v,d=0)=>v===null||v===undefined?"—":v.toFixed(d);
+const fmtT=v=>v===null?"—":Math.round(v).toString();
+const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function fDT(iso){ if(!iso) return "—"; const [d,t]=iso.split("T"); const [y,m,dd]=d.split("-"); return `${Number(dd)} ${MES[Number(m)-1]} ${y.slice(2)} · ${(t||"").slice(0,5)}`; }
+const fT=iso=>iso?iso.split("T")[1].slice(0,5):"";
+function npsCat(v){ return v===null?null: v>=9?"Promotor": v<=6?"Detractor":"Pasivo"; }
+function catCls(c){ return c==="Promotor"?"good":c==="Detractor"?"bad":c==="Pasivo"?"warn":""; }
+const sentEs=s=>({Negative:"Negativo",Positive:"Positivo",Neutral:"Neutral",Mixed:"Mixto"}[s]||s);
+
+/* ---------- Filters ---------- */
+function monthsIn(){ return [...new Set(DATA.map(r=>r.fecha.slice(0,7)).filter(Boolean))].sort(); }
+const MESL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function fillPer(){
+  const ms=monthsIn(), sel=$("#fPer");
+  sel.innerHTML='<option value="all">Todo el archivo</option>'+ms.slice().reverse().map(m=>`<option value="${m}">${MESL[Number(m.slice(5))-1]} ${m.slice(0,4)}</option>`).join("")+'<option value="custom">Rango personalizado</option>';
+  sel.value="all";
+}
+function lastDay(m){ const [y,mm]=m.split("-").map(Number); return `${m}-${pad(new Date(y,mm,0).getDate())}`; }
+function applyPer(){
+  const v=$("#fPer").value;
+  if(v==="all") resetDates(true);
+  else if(/^\d{4}-\d{2}$/.test(v)){ $("#fDesde").value=v+"-01"; $("#fHasta").value=lastDay(v); }
+}
+function resetDates(keepPer){
+  if(!keepPer && $("#fPer").options.length) $("#fPer").value="all";
+  const ds=DATA.map(r=>r.fecha.slice(0,10)).filter(Boolean).sort();
+  $("#fDesde").value=ds[0]||""; $("#fHasta").value=ds[ds.length-1]||"";
+}
+function fillSelects(){
+  const opt=(sel,vals)=>{const cur=sel.value; sel.innerHTML='<option value="">Todos</option>'+vals.map(v=>`<option${v===cur?" selected":""}>${esc(v)}</option>`).join("");};
+  opt($("#fTipo"),[...new Set(DATA.map(r=>r.tipo).filter(Boolean))].sort());
+  opt($("#fMotivo"),[...new Set(DATA.map(r=>r.motivo).filter(Boolean))].sort());
+}
+function filtered(){
+  const a=$("#fDesde").value, b=$("#fHasta").value, t=$("#fTipo").value, mo=$("#fMotivo").value, q=$("#fBuscar").value.trim().toLowerCase();
+  return DATA.filter(r=>{ const d=r.fecha.slice(0,10);
+    if(a&&d&&d<a) return false; if(b&&d&&d>b) return false; if(t&&r.tipo!==t) return false; if(mo&&r.motivo!==mo) return false;
+    if(q&&!(r.asesor.toLowerCase().includes(q)||r.cod.toLowerCase().includes(q))) return false; return true; });
+}
+
+/* ---------- Render ---------- */
+function distBar(m){ const t=m.nn||1; return `<div class="dist" role="img" aria-label="${m.P} promotores, ${m.N} pasivos, ${m.D} detractores"><i class="p" style="width:${m.P/t*100}%"></i><i class="n" style="width:${m.N/t*100}%"></i><i class="d" style="width:${m.D/t*100}%"></i></div>`; }
+function renderKpis(rows){
+  const m=metrics(rows), b=band(m.tnps);
+  const col=b==="good"?"var(--good)":b==="warn"?"var(--warn)":b==="bad"?"var(--bad)":"var(--ink-3)";
+  $("#kpis").innerHTML=`
+    <div class="kpi main"><span class="eyebrow">tNPS del periodo</span>
+      <span class="v num" style="color:${col}">${fmtT(m.tnps)}</span>
+      ${distBar(m)}
+      <div class="legend"><span><i class="dot" style="background:var(--good)"></i>Promotores <b>${m.P}</b></span><span><i class="dot" style="background:var(--mid)"></i>Pasivos <b>${m.N}</b></span><span><i class="dot" style="background:var(--bad)"></i>Detractores <b>${m.D}</b></span></div>
+      <span class="s">Meta ${meta()} · ${m.tnps===null?"sin datos":m.tnps>=meta()?"en meta":`${Math.round(meta()-m.tnps)} pts abajo de la meta`}</span></div>
+    <div class="kpi"><span class="eyebrow">Encuestas</span><span class="v num">${m.n}</span><span class="s">${new Set(rows.map(r=>r.asesor)).size} asesores</span></div>
+    <div class="kpi"><span class="eyebrow">Sat. asesor</span><span class="v num">${fmt(m.q5,1)}</span><span class="s">promedio 0–10</span></div>
+    <div class="kpi"><span class="eyebrow">Tiempo espera</span><span class="v num">${fmt(m.esp,1)}</span><span class="s">promedio 0–10</span></div>
+    <div class="kpi"><span class="eyebrow">Resolución</span><span class="v num">${m.res===null?"—":Math.round(m.res)+"%"}</span><span class="s">trámite resuelto</span></div>
+    <div class="kpi"><span class="eyebrow">Ofrecimiento</span><span class="v num">${m.of===null?"—":Math.round(m.of)+"%"}</span><span class="s">recibió oferta</span></div>
+    <div class="kpi"><span class="eyebrow">Verbalizaciones</span><span class="v num">${m.vc}</span><span class="s">comentarios escritos</span></div>`;
+}
+function groups(rows){
+  const g=new Map(); rows.forEach(r=>{ const k=r.asesor; if(!g.has(k)) g.set(k,[]); g.get(k).push(r); });
+  return [...g].map(([asesor,rs])=>({asesor, cod:[...new Set(rs.map(r=>r.cod).filter(Boolean))].join(", "), rows:rs, ...metrics(rs)}));
+}
+function sortVal(a,k){ if(k==="asesor") return a.asesor; if(k==="dist") return a.nn? a.D/a.nn : null; return a[k]; }
+function renderTable(rows){
+  let G=groups(rows); G.forEach(a=>a.pa=a.rows.filter(isCandidate).length); const k=state.sort, d=state.dir;
+  G.sort((a,b)=>{ const x=sortVal(a,k), y=sortVal(b,k);
+    if(x===null&&y===null) return b.n-a.n; if(x===null) return 1; if(y===null) return -1;
+    if(typeof x==="string") return x.localeCompare(y)*d; return (x-y)*d || b.n-a.n; });
+  document.querySelectorAll("#tbl th").forEach(th=>{ if(th.dataset.k===k) th.setAttribute("aria-sort",d>0?"ascending":"descending"); else th.removeAttribute("aria-sort"); });
+  if(!G.length){ $("#tbody").innerHTML=`<tr><td colspan="11" class="empty">No hay encuestas con estos filtros.</td></tr>`; return; }
+  $("#tbody").innerHTML=G.map(a=>{
+    const open=state.sel===a.asesor, b=band(a.tnps);
+    const st= a.tnps===null?"":b==="good"?'<span class="chip good">En meta</span>':b==="warn"?'<span class="chip warn">Cerca</span>':'<span class="chip bad">Fuera de meta</span>';
+    const low= a.nn<5?' <span class="chip">Muestra baja</span>':"";
+    let h=`<tr class="row${open?" sel":""}" tabindex="0" data-a="${esc(a.asesor)}" aria-current="${open}">
+      <td><div class="who"><b>${esc(a.asesor)}</b><span>${esc(a.cod)}</span><div>${st}${low}</div></div></td>
+      <td class="num">${a.n}</td>
+      <td><span class="pill ${b}">${fmtT(a.tnps)}</span></td>
+      <td><div class="mini">${distBar(a)}</div><div class="num" style="font-size:.78rem;color:var(--ink-2);margin-top:3px">${a.P} / ${a.N} / ${a.D}</div></td>
+      <td class="num">${fmt(a.q5,1)}</td><td class="num">${fmt(a.q10,1)}</td><td class="num"${a.esp!==null&&a.esp<7?' style="color:var(--bad);font-weight:600"':""}>${fmt(a.esp,1)}</td>
+      <td class="num">${a.res===null?"—":Math.round(a.res)+"%"}</td><td class="num">${a.of===null?"—":Math.round(a.of)+"%"}</td>
+      <td><span class="vc${a.vc?" has":""}">${a.vc}</span></td><td>${a.pa?`<span class="chip warn">${a.pa}</span>`:'<span class="vc">0</span>'}</td></tr>`;
+    return h; }).join("");
+}
+function renderHours(rows){
+  const g=new Map(); rows.forEach(r=>{ if(!r.fecha) return; const h=Number(r.fecha.slice(11,13)); if(!g.has(h)) g.set(h,[]); g.get(h).push(r); });
+  const H=[...g].sort((a,b)=>a[0]-b[0]); const mx=Math.max(1,...H.map(x=>x[1].length));
+  if(!H.length){ $("#hours").innerHTML='<div class="empty">Sin horas registradas.</div>'; return; }
+  $("#hours").innerHTML=H.map(([h,rs])=>{ const m=metrics(rs), b=band(m.tnps);
+    const col=b==="good"?"var(--good)":b==="warn"?"var(--warn)":b==="bad"?"var(--bad)":"var(--mid)";
+    return `<div class="hr"><span class="num">${pad(h)}:00</span><div class="bar" title="${m.n} encuestas"><i style="width:${m.n/mx*100}%;background:${col}"></i></div><span class="t num">${m.n} · <b>${fmtT(m.tnps)}</b></span></div>`; }).join("")
+    + `<div class="legend" style="margin-top:4px"><span>Encuestas · <b>tNPS</b></span></div>`;
+}
+function wkStart(d){ const [y,m,dd]=d.split("-").map(Number); const dt=new Date(y,m-1,dd); const w=(dt.getDay()+6)%7; dt.setDate(dt.getDate()-w); return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`; }
+function granFor(rows){
+  if(state.g!=="auto") return state.g;
+  const ds=rows.map(r=>r.fecha.slice(0,10)).filter(Boolean).sort(); if(!ds.length) return "dia";
+  const span=(new Date(ds[ds.length-1])-new Date(ds[0]))/864e5;
+  return span>62?"mes":span>14?"sem":"dia";
+}
+function keyOf(r,g){ const d=r.fecha.slice(0,10); return g==="mes"?d.slice(0,7):g==="sem"?wkStart(d):d; }
+function labOf(k,g){ if(g==="mes") return `${MES[Number(k.slice(5,7))-1]} ${k.slice(2,4)}`; const [y,m,d]=k.split("-"); return (g==="sem"?"sem ":"")+`${Number(d)} ${MES[Number(m)-1]}`; }
+function trendHTML(rows,g){
+  const map=new Map(); rows.forEach(r=>{ if(!r.fecha) return; const k=keyOf(r,g); if(!map.has(k)) map.set(k,[]); map.get(k).push(r); });
+  const P=[...map].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,rs])=>({k,m:metrics(rs)}));
+  if(!P.length) return '<div class="empty">Sin fechas registradas.</div>';
+  const vals=P.map(p=>p.m.tnps).filter(v=>v!==null);
+  const lo=Math.min(0,Math.floor(Math.min(...vals,meta())/10)*10), H=100-lo;
+  const y=v=>(v-lo)/H*100;
+  const bc=b=>b==="good"?"var(--good)":b==="warn"?"var(--warn)":b==="bad"?"var(--bad)":"var(--mid)";
+  return `<div class="trend-wrap"><div class="trend" style="height:210px">
+    <div class="metaline" style="bottom:calc((100% - 22px) * ${y(meta())/100})"><span>Meta ${meta()}</span></div>
+    ${lo<0?`<div class="zeroline" style="bottom:calc((100% - 22px) * ${y(0)/100})"></div>`:""}
+    ${P.map(p=>`<div class="tcol" title="${labOf(p.k,g)}: tNPS ${fmtT(p.m.tnps)}, ${p.m.n} encuestas"><span class="val" style="color:${bc(band(p.m.tnps))}">${fmtT(p.m.tnps)}</span><i class="b" style="height:calc((100% - 22px) * ${p.m.tnps===null?0:Math.max(1.5,y(p.m.tnps))/100});background:${bc(band(p.m.tnps))}"></i></div>`).join("")}
+  </div><div class="tlab">${P.map(p=>`<span>${labOf(p.k,g)}<small>${p.m.n} enc.</small></span>`).join("")}</div></div>`;
+}
+function renderTrend(rows){ $("#trend").innerHTML=trendHTML(rows,granFor(rows)); }
+function renderMatrix(rows){
+  const ms=[...new Set(rows.map(r=>r.fecha.slice(0,7)).filter(Boolean))].sort();
+  $("#mxSec").hidden = ms.length<2; if(ms.length<2) return;
+  const G=groups(rows).sort((a,b)=>b.n-a.n);
+  const cell=rs=>{ if(!rs.length) return '<span class="mcell na">—</span>'; const m=metrics(rs); return `<span class="mcell ${band(m.tnps)}">${fmtT(m.tnps)}<small>${m.n}</small></span>`; };
+  $("#mx").innerHTML=`<thead><tr><th>Asesor</th>${ms.map(m=>`<th>${MES[Number(m.slice(5))-1]} ${m.slice(2,4)}</th>`).join("")}<th>Periodo</th></tr></thead><tbody>`+
+    G.map(a=>`<tr><td><b>${esc(a.asesor)}</b></td>${ms.map(m=>`<td>${cell(a.rows.filter(r=>r.fecha.startsWith(m)))}</td>`).join("")}<td>${cell(a.rows)}</td></tr>`).join("")+
+    `<tr><td><b>Total CAC</b></td>${ms.map(m=>`<td>${cell(rows.filter(r=>r.fecha.startsWith(m)))}</td>`).join("")}<td>${cell(rows)}</td></tr></tbody>`;
+}
+const ATTR=["Amabilidad","Orientación y asesoría","Nivel de conocimiento","Claridad de la información","Interés en resolver"];
+function vcard(r,v,showAsesor,vk){ const c=npsCat(r.nps);
+  return `<article class="vcard ${vk&&state.vsel.has(vk)?"picked ":""}${c==="Detractor"?"neg":c==="Promotor"?"pos":""}">
+    ${vk?`<label class="vpick"><input type="checkbox" data-vk="${esc(vk)}"${state.vsel.has(vk)?" checked":""}> Seleccionar para aclaración</label>`:""}<div class="vtop"><span class="when">Atención ${fDT(r.fecha)}${r.resp&&r.resp!==r.fecha?` · respondió ${fT(r.resp)}`:""}</span><span class="chip ${catCls(c)}">Recomendación ${fmt(r.nps)} · ${c||"—"}</span></div>
+    <p class="vtext">“${esc(v.x)}”</p>
+    <div class="vmeta">${showAsesor?`<b style="color:var(--ink)">${esc(r.asesor)}</b><span>·</span>`:""}<span>${esc(r.motivo||"Sin motivo")}</span>${v.tema?`<span>·</span><span>${esc(v.tema)}</span>`:""}<span class="chip">${esc(v.t)}</span></div>
+  </article>`; }
+function renderAsesor(rows){
+  const G=groups(rows).sort((a,b)=>b.n-a.n||a.asesor.localeCompare(b.asesor));
+  const sel=$("#fAsesor");
+  if(!G.length){ sel.innerHTML='<option value="">Sin asesores</option>'; $("#achips").innerHTML=""; $("#abody").innerHTML='<div class="empty">No hay encuestas con estos filtros.</div>'; return; }
+  if(!G.some(a=>a.asesor===state.sel)) state.sel=G[0].asesor;
+  sel.innerHTML=G.map(a=>`<option value="${esc(a.asesor)}"${a.asesor===state.sel?" selected":""}>${esc(a.asesor)} (${a.n})</option>`).join("");
+  const bc=b=>b==="good"?"var(--good)":b==="warn"?"var(--warn)":b==="bad"?"var(--bad)":"var(--mid)";
+  $("#achips").innerHTML=G.map(a=>`<button type="button" class="achip" data-sel="${esc(a.asesor)}" aria-pressed="${a.asesor===state.sel}"><i style="background:${bc(band(a.tnps))}"></i>${esc(a.asesor.split(" ").slice(0,2).join(" "))} · ${fmtT(a.tnps)}</button>`).join("");
+  const a=G.find(x=>x.asesor===state.sel), b=band(a.tnps);
+  const st= a.tnps===null?"":b==="good"?'<span class="chip good">En meta</span>':b==="warn"?'<span class="chip warn">Cerca de la meta</span>':'<span class="chip bad">Fuera de meta</span>';
+  const attrs=ATTR.map((l,i)=>{ const v=avg(a.rows.map(r=>(r.q10||[])[i])); return v===null?"":`<div class="attr"><span>${l}</span><div class="bar"><i style="width:${v*10}%"></i></div><span class="num">${fmt(v,1)}</span></div>`; }).join("");
+  const rs=a.rows.slice().sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||""));
+  const verbs=[]; rs.forEach(r=>r.v.forEach((v,i)=>verbs.push(vcard(r,v,false,r.id+"|"+i))));
+  const nsel=state.vsel.size;
+  const selbar=verbs.length?selbarHTML("abody"):"";
+  const rsShow=rs.slice(0,state.encN);
+  const pc=v=>v===null?"—":Math.round(v)+"%";
+  $("#abody").innerHTML=`
+    <div class="ahead"><div><h3>${esc(a.asesor)}</h3><span class="code">${esc(a.cod||"")}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${st}${a.nn<5?'<span class="chip">Muestra baja</span>':""}</div></div>
+    <div class="acards">
+      <div class="acard big"><span class="eyebrow">tNPS</span><span class="v num" style="color:${bc(b)}">${fmtT(a.tnps)}</span>${distBar(a)}<span class="s">${a.P} promotores · ${a.N} pasivos · ${a.D} detractores · meta ${meta()}</span></div>
+      <div class="acard"><span class="eyebrow">Encuestas</span><span class="v num">${a.n}</span></div>
+      <div class="acard"><span class="eyebrow">Sat. asesor</span><span class="v num">${fmt(a.q5,1)}</span><span class="s">0–10</span></div>
+      <div class="acard"><span class="eyebrow">Tiempo espera</span><span class="v num"${a.esp!==null&&a.esp<7?' style="color:var(--bad)"':""}>${fmt(a.esp,1)}</span><span class="s">0–10</span></div>
+      <div class="acard"><span class="eyebrow">Tiempo trámite</span><span class="v num">${fmt(a.tra,1)}</span><span class="s">0–10</span></div>
+      <div class="acard"><span class="eyebrow">Resolución</span><span class="v num">${pc(a.res)}</span></div>
+      <div class="acard"><span class="eyebrow">Ofrecimiento</span><span class="v num">${pc(a.of)}</span></div>
+    </div>
+    <div class="blk"><h4>Evolución del tNPS de ${esc(a.asesor.split(" ").slice(0,2).join(" "))}</h4>${trendHTML(a.rows,granFor(rows)).replace('class="trend-wrap"','class="trend-wrap" style="padding:0"')}</div>
+    <div class="cols">
+      <div class="blk"><h4>Atributos del asesor</h4><div class="attrs">${attrs||'<div class="empty" style="padding:0">Sin calificaciones.</div>'}</div>
+        <h4 style="margin-top:8px">Verbalizaciones (${verbs.length})</h4>${selbar}${verbs.join("")||'<div class="empty" style="padding:0">Este asesor no tiene verbalizaciones en el periodo.</div>'}</div>
+      <div class="blk"><h4>Encuestas (${a.n})</h4><div class="tbl-wrap"><table class="sub"><thead><tr>
+        <th>Fecha y hora</th><th>Recomendación</th><th>Sat. asesor</th><th>Espera</th><th>Resuelto</th><th>Oferta</th><th style="text-align:left">Motivo</th><th style="text-align:left">Cliente</th></tr></thead><tbody>${
+        rsShow.map(r=>{ const c=npsCat(r.nps);
+          let x=`<tr><td class="num">${fDT(r.fecha)}</td><td><span class="chip ${catCls(c)}">${fmt(r.nps)} · ${c||"—"}</span></td><td class="num">${fmt(r.q5)}</td><td class="num">${fmt(r.esp)}</td>
+            <td>${r.res===null?"—":r.res?"Sí":"No"}</td><td>${r.of===null?"—":r.of?"Sí":"No"}</td><td style="text-align:left">${esc(r.motivo||"—")}</td><td style="text-align:left">${esc(r.tipo||"—")}</td></tr>`;
+          r.v.forEach(v=>{ x+=`<tr class="vt"><td colspan="8"><span class="q">“${esc(v.x)}”</span></td></tr>`; });
+          return x; }).join("")}</tbody></table></div>${rs.length>rsShow.length?`<button type="button" class="btn more" id="encMore">Ver más encuestas (${rs.length-rsShow.length} restantes)</button>`:""}</div>
+    </div>`;
+}
+function render(){
+  const rows=filtered();
+  $("#src").innerHTML = SOURCE===SAMPLE_LABEL ? `<span class="badge">Cargado: ${esc(SAMPLE_LABEL)}</span> Sube un export nuevo para reemplazarlo.` : SOURCE ? `<span class="badge">${DATA.length} encuestas</span> ${esc(SOURCE)}` : "Sin datos. Sube un archivo para empezar.";
+  renderKpis(rows); renderTrend(rows); renderMatrix(rows); if(!state.sel){const G=groups(rows).sort((a,b)=>b.n-a.n); state.sel=G[0]?G[0].asesor:"";} renderTable(rows); renderHours(rows); renderTeam(rows); renderFeed(rows); renderAcl(rows); renderAsesor(rows);
+}
+
+/* ---------- Exportar (Excel e imagen) ---------- */
+let DL=null;
+const localDL={ save: async({filename,data})=>{ const blob=data instanceof Blob?data:new Blob([data]); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000); return {status:"saved"}; } };
+(async()=>{ try{ DL = (window.claude && window.claude.use) ? await window.claude.use("downloads") : localDL; }catch(e){ DL=null; }
+  document.querySelectorAll(".needs-dl").forEach(b=>b.hidden=!DL); document.querySelectorAll(".vsImg,.vsXls").forEach(vb=>vb.hidden=!DL);
+  const n=$("#dlNote"); if(n) n.hidden=!!DL; })();
+function toast(t,bad){ const m=$("#exMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast._t); toast._t=setTimeout(()=>m.textContent="",5000); }
+function toast2(t,bad){ const m=$("#exMsg2"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast2._t); toast2._t=setTimeout(()=>m.textContent="",5000); }
+async function saveFile(filename,data,say){
+  if(!DL){ say("La descarga no está disponible en esta vista. Abre el tablero en claude.ai.",true); return; }
+  try{ const r=await DL.save({filename,data}); say(r.status==="delivered"?"Archivo enviado.":"Archivo guardado: "+filename); }
+  catch(e){ const c=e&&e.code; say(c==="declined"?"Descarga cancelada.":c==="rate_limited"?"Ya hay una descarga pendiente; confírmala o espera un momento.":"No se pudo guardar el archivo ("+(c||"error")+").",c!=="declined"); }
+}
+const slug=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,60);
+function periodLabel(){
+  const a=$("#fDesde").value,b=$("#fHasta").value; const f=d=>{ if(!d) return ""; const [y,m,dd]=d.split("-"); return `${Number(dd)} ${MES[Number(m)-1]} ${y}`; };
+  const p=$("#fPer").value; if(/^\d{4}-\d{2}$/.test(p)) return `${MESL[Number(p.slice(5))-1]} ${p.slice(0,4)}`;
+  return a&&b ? (a===b?f(a):`${f(a)} al ${f(b)}`) : "Todo el periodo";
+}
+const periodSlug=()=>{ const a=$("#fDesde").value,b=$("#fHasta").value; return a===b?a:`${a}_a_${b}`; };
+function cacName(rows){ const c=new Map(); rows.forEach(r=>{ if(r.pv) c.set(r.pv,(c.get(r.pv)||0)+1); }); const s=[...c].sort((a,b)=>b[1]-a[1]); return s.length? "CAC "+s[0][0] : "CAC"; }
+const r1=v=>v===null||v===undefined?null:Math.round(v*10)/10;
+const r0=v=>v===null||v===undefined?null:Math.round(v);
+const estatus=t=>{ const b=band(t); return b==="good"?"En meta":b==="warn"?"Cerca de la meta":b==="bad"?"Fuera de meta":"Sin datos"; };
+function sheet(aoa,widths){ const ws=XLSX.utils.aoa_to_sheet(aoa); if(widths) ws["!cols"]=widths.map(w=>({wch:w})); return ws; }
+function encuestasAoa(rows,withAsesor){
+  const h=["Fecha","Hora atención",...(withAsesor?["Asesor","Clave"]:[]),"Recomendación (0-10)","Categoría","Sat. asesor","Tiempo espera","Tiempo trámite","Facilidad",...ATTR,"Resuelto","Ofrecimiento","Motivo","Tipo cliente","Verbalización","ID respuesta"];
+  const rs=rows.slice().sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||""));
+  return [h,...rs.map(r=>[r.fecha.slice(0,10),fT(r.fecha),...(withAsesor?[r.asesor,r.cod]:[]),r.nps,npsCat(r.nps)||"",r.q5,r.esp,r.tra,r.fac,...(r.q10||[]).concat([null,null,null,null,null]).slice(0,5),
+    r.res===null?"":r.res?"Sí":"No", r.of===null?"":r.of?"Sí":"No", r.motivo, r.tipo, r.v.map(v=>v.x).join(" | "), r.id])];
+}
+function verbAoa(rows,withAsesor){
+  const out=[["Fecha","Hora atención","Hora respuesta",...(withAsesor?["Asesor"]:[]),"Recomendación","Categoría","Tipo","Verbalización","Tema","Motivo"]];
+  rows.slice().sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||"")).forEach(r=>r.v.forEach(v=>out.push([r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),...(withAsesor?[r.asesor]:[]),r.nps,npsCat(r.nps)||"",v.t,v.x,v.tema,r.motivo])));
+  return out;
+}
+function resumenAoa(m,titulo,cac){
+  return [[titulo],[],["CAC",cac],["Periodo",periodLabel()],["Meta tNPS",meta()],[],
+    ["Indicador","Valor"],["Encuestas",m.n],["tNPS",r0(m.tnps)],["Estatus",estatus(m.tnps)],["Promotores",m.P],["Pasivos",m.N],["Detractores",m.D],
+    ["Satisfacción con el asesor (0-10)",r1(m.q5)],["Atributos del asesor (0-10)",r1(m.q10)],["Tiempo de espera (0-10)",r1(m.esp)],["Tiempo de trámite (0-10)",r1(m.tra)],
+    ["Resolución %",r0(m.res)],["Ofrecimiento %",r0(m.of)],["Verbalizaciones",m.vc]];
+}
+async function excelGeneral(){
+  const rows=filtered(); if(!rows.length){ toast("No hay encuestas con estos filtros.",true); return; }
+  const cac=cacName(rows), B=makeBook();
+  B.add(B.sheet(resumenAoa(metrics(rows),"Resultados tNPS general",cac),[34,28]),"Resumen");
+  const G=groups(rows).sort((a,b)=>(b.tnps??-999)-(a.tnps??-999)||b.n-a.n);
+  B.add(B.sheet([["Asesor","Clave","Encuestas","tNPS","Estatus","Promotores","Pasivos","Detractores","Sat. asesor","Atributos","Tiempo espera","Tiempo trámite","Resolución %","Ofrecimiento %","Verbalizaciones"],
+    ...G.map(a=>[a.asesor,a.cod,a.n,r0(a.tnps),estatus(a.tnps)+(a.nn<5?" (muestra baja)":""),a.P,a.N,a.D,r1(a.q5),r1(a.q10),r1(a.esp),r1(a.tra),r0(a.res),r0(a.of),a.vc])],[34,10,10,7,24,10,8,10,10,10,12,12,12,13,14]),"Asesores");
+  const ms=[...new Set(rows.map(r=>r.fecha.slice(0,7)).filter(Boolean))].sort();
+  if(ms.length>1){
+    const head=["Asesor",...ms.flatMap(m=>[`tNPS ${MES[Number(m.slice(5))-1]} ${m.slice(0,4)}`,"Encuestas"])];
+    const line=(name,rs)=>[name,...ms.flatMap(m=>{ const x=rs.filter(r=>r.fecha.startsWith(m)); const mm=metrics(x); return [x.length?r0(mm.tnps):null,x.length]; })];
+    B.add(B.sheet([head,...G.map(a=>line(a.asesor,a.rows)),line("Total CAC",rows)],[34,...ms.flatMap(()=>[14,10])]),"Asesor x mes");
+  }
+  B.add(B.sheet(encuestasAoa(rows,true),[11,9,32,10,10,10,10,10,10,10,10,10,10,10,10,9,11,36,12,50,20]),"Encuestas");
+  B.add(B.sheet(verbAoa(rows,true),[11,9,9,32,10,10,16,60,30,36]),"Verbalizaciones");
+  const buf=await B.buf();
+  await saveFile(`tNPS_General_${periodSlug()}.xlsx`,new Blob([buf]),toast);
+}
+async function excelAsesor(){
+  const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; }
+  const cac=cacName(a.rows), B=makeBook();
+  const res=resumenAoa(a,`Resultados tNPS · ${a.asesor}`,cac);
+  res.splice(3,0,["Asesor",a.asesor],["Clave",a.cod]);
+  res.push([],["Atributo","Promedio (0-10)"],...ATTR.map((l,i)=>[l,r1(avg(a.rows.map(r=>(r.q10||[])[i])))]));
+  B.add(B.sheet(res,[34,30]),"Resumen");
+  const g=granFor(a.rows), map=new Map(); a.rows.forEach(r=>{ if(!r.fecha) return; const k=keyOf(r,g); if(!map.has(k)) map.set(k,[]); map.get(k).push(r); });
+  const ev=[...map].sort((x,y)=>x[0].localeCompare(y[0]));
+  if(ev.length>1) B.add(B.sheet([[g==="mes"?"Mes":g==="sem"?"Semana":"Día","Encuestas","tNPS","Promotores","Pasivos","Detractores"],...ev.map(([k,rs])=>{ const m=metrics(rs); return [labOf(k,g),m.n,r0(m.tnps),m.P,m.N,m.D]; })],[14,10,8,10,8,10]),"Evolución");
+  B.add(B.sheet(encuestasAoa(a.rows,false),[11,9,10,10,10,10,10,10,10,10,10,10,10,9,11,36,12,50,20]),"Encuestas");
+  B.add(B.sheet(verbAoa(a.rows,false),[11,9,9,10,10,16,60,30,36]),"Verbalizaciones");
+  const buf=await B.buf();
+  await saveFile(`tNPS_${slug(a.asesor)}_${periodSlug()}.xlsx`,new Blob([buf]),toast2);
+}
+
+/* Imagen: tarjeta dibujada en canvas */
+const C={bg:"#f6f9fd",card:"#ffffff",soft:"#eef3fa",line:"#dde5f0",ink:"#1c2636",ink2:"#4f5b6e",ink3:"#8590a2",acc:"#2f6fde",accSoft:"#e6efff",
+  good:"#127a4b",goodS:"#dcf3e7",warn:"#a15c00",warnS:"#fdefd6",bad:"#b4232f",badS:"#fbe1e3",mid:"#8a94a6"};
+const bandC=t=>{ const b=band(t); return b==="good"?[C.good,C.goodS]:b==="warn"?[C.warn,C.warnS]:b==="bad"?[C.bad,C.badS]:[C.ink3,C.soft]; };
+const FD=(w,s)=>`${w} ${s}px Archivo, system-ui, sans-serif`, FB=(w,s)=>`${w} ${s}px Figtree, system-ui, sans-serif`, FM=(w,s)=>`${w} ${s}px "JetBrains Mono", ui-monospace, monospace`;
+function rr(ctx,x,y,w,h,r,fill){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); }
+function tx(ctx,s,x,y,font,color,align){ ctx.font=font; ctx.fillStyle=color; ctx.textAlign=align||"left"; ctx.textBaseline="alphabetic"; ctx.fillText(String(s),x,y); }
+function fit(ctx,s,font,maxW){ ctx.font=font; s=String(s); if(ctx.measureText(s).width<=maxW) return s; while(s.length>1&&ctx.measureText(s+"…").width>maxW) s=s.slice(0,-1); return s+"…"; }
+function wrap(ctx,s,font,maxW,maxLines){ ctx.font=font; const words=String(s).replace(/\s+/g," ").trim().split(" "); const lines=[]; let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(ctx.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; }
+  if(cur) lines.push(cur); if(lines.length>maxLines){ const l=lines.slice(0,maxLines); l[maxLines-1]=fit(ctx,l[maxLines-1]+" …",font,maxW); return l; } return lines; }
+function distDraw(ctx,m,x,y,w,h){ rr(ctx,x,y,w,h,h/2,C.soft); const t=m.nn||1; let cx=x;
+  [[m.P,C.good],[m.N,C.mid],[m.D,C.bad]].forEach(([v,c])=>{ const ww=v/t*w; if(ww>0){ ctx.save(); ctx.beginPath(); ctx.rect(cx,y,ww,h); ctx.clip(); rr(ctx,x,y,w,h,h/2,c); ctx.restore(); } cx+=ww; }); }
+function headerDraw(ctx,W,title,sub,right){
+  ctx.fillStyle=C.acc; ctx.fillRect(0,0,W,118);
+  tx(ctx,sub,40,44,FB(600,17),"rgba(255,255,255,.85)"); tx(ctx,fit(ctx,title,FD(800,34),W-330),40,88,FD(800,34),"#ffffff");
+  if(right) tx(ctx,right,W-40,88,FB(600,18),"#ffffff","right");
+}
+function kpiDraw(ctx,x,y,w,h,label,val,sub,color){ rr(ctx,x,y,w,h,12,C.card); tx(ctx,label.toUpperCase(),x+16,y+28,FB(600,12),C.ink3); tx(ctx,val,x+16,y+66,FD(800,30),color||C.ink); if(sub) tx(ctx,sub,x+16,y+90,FB(500,13),C.ink2); }
+function tnpsBlock(ctx,m,x,y,w,h){
+  rr(ctx,x,y,w,h,12,C.card); const [c]=bandC(m.tnps);
+  tx(ctx,"TNPS",x+20,y+30,FB(600,13),C.ink3); tx(ctx,fmtT(m.tnps),x+20,y+96,FD(800,64),c);
+  tx(ctx,`Meta ${meta()} · ${estatus(m.tnps)}`,x+w-20,y+30,FB(600,14),c,"right");
+  distDraw(ctx,m,x+20,y+118,w-40,14);
+  tx(ctx,`${m.P} promotores · ${m.N} pasivos · ${m.D} detractores`,x+20,y+156,FB(500,14),C.ink2);
+}
+function drawGeneral(ctx,rows){
+  const W=1200, m=metrics(rows), cac=cacName(rows); let y=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,20000);
+  headerDraw(ctx,W,`Resultados tNPS · ${cac}`,"Encuestas Qualtrics",periodLabel()); y=146;
+  tnpsBlock(ctx,m,40,y,440,176);
+  const kw=(W-80-440-16*3)/3, kh=80;
+  const K=[["Encuestas",String(m.n),new Set(rows.map(r=>r.asesor)).size+" asesores"],["Sat. asesor",fmt(m.q5,1),"promedio 0–10"],["Tiempo espera",fmt(m.esp,1),"promedio 0–10"],
+    ["Resolución",m.res===null?"—":Math.round(m.res)+"%","trámite resuelto"],["Ofrecimiento",m.of===null?"—":Math.round(m.of)+"%","recibió oferta"],["Verbalizaciones",String(m.vc),"comentarios"]];
+  K.forEach((k,i)=>{ const cx=40+440+16+(i%3)*(kw+16), cy=y+(i<3?0:kh+16); kpiDraw(ctx,cx,cy,kw,kh,k[0],k[1],"",null); tx(ctx,k[2],cx+kw-16,cy+28,FB(500,12),C.ink3,"right"); });
+  y+=176+34;
+  tx(ctx,"Estatus por asesor",40,y,FD(700,22),C.ink); y+=16;
+  const G=groups(rows).sort((a,b)=>(b.tnps??-999)-(a.tnps??-999)||b.n-a.n);
+  const cols=[["Asesor",40+20,"left"],["Encuestas",560,"right"],["tNPS",660,"center"],["P / Pa / D",800,"center"],["Sat. asesor",940,"right"],["Espera",1030,"right"],["Oferta",1140,"right"]];
+  const rh=46; rr(ctx,40,y,W-80,44+G.length*rh+8,12,C.card);
+  cols.forEach(([l,x,al])=>tx(ctx,l.toUpperCase(),x,y+28,FB(600,12),C.ink3,al)); y+=44;
+  G.forEach((a,i)=>{ const yy=y+i*rh; if(i%2===0) { ctx.fillStyle=C.soft; ctx.globalAlpha=.55; ctx.fillRect(48,yy,W-96,rh); ctx.globalAlpha=1; }
+    tx(ctx,fit(ctx,a.asesor,FB(600,16),440),60,yy+29,FB(600,16),C.ink);
+    tx(ctx,a.n,560,yy+29,FM(600,15),C.ink,"right");
+    const [c,s]=bandC(a.tnps); rr(ctx,620,yy+9,80,28,6,s); tx(ctx,fmtT(a.tnps),660,yy+29,FM(700,16),c,"center");
+    distDraw(ctx,a,740,yy+14,120,8); tx(ctx,`${a.P} / ${a.N} / ${a.D}`,800,yy+40,FM(400,11),C.ink2,"center");
+    tx(ctx,fmt(a.q5,1),940,yy+29,FM(600,15),C.ink,"right");
+    tx(ctx,fmt(a.esp,1),1030,yy+29,FM(600,15),a.esp!==null&&a.esp<7?C.bad:C.ink,"right");
+    tx(ctx,a.of===null?"—":Math.round(a.of)+"%",1140,yy+29,FM(600,15),C.ink,"right"); });
+  y+=G.length*rh+8+30;
+  tx(ctx,`Verde: en meta (≥ ${meta()}) · Amarillo: hasta 20 pts abajo · Rojo: más abajo · Generado ${fDT(nowIso()).split(" · ")[0]}`,40,y,FB(500,13),C.ink3); y+=28;
+  return y;
+}
+function nowIso(){ return toIso(new Date()); }
+function drawAsesor(ctx,a,allRows){
+  const W=1200, cac=cacName(a.rows); let y=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,20000);
+  headerDraw(ctx,W,a.asesor,`Resultados tNPS · ${cac}${a.cod?" · "+a.cod:""}`,periodLabel()); y=146;
+  tnpsBlock(ctx,a,40,y,440,176);
+  const kw=(W-80-440-16*3)/3, kh=80, pc=v=>v===null?"—":Math.round(v)+"%";
+  const K=[["Encuestas",String(a.n)],["Sat. asesor",fmt(a.q5,1)],["Tiempo espera",fmt(a.esp,1)],["Tiempo trámite",fmt(a.tra,1)],["Resolución",pc(a.res)],["Ofrecimiento",pc(a.of)]];
+  K.forEach((k,i)=>{ const cx=40+440+16+(i%3)*(kw+16), cy=y+(i<3?0:kh+16); kpiDraw(ctx,cx,cy,kw,kh,k[0],k[1],"",k[0]==="Tiempo espera"&&a.esp!==null&&a.esp<7?C.bad:null); });
+  y+=176+24;
+  // atributos
+  const attrs=ATTR.map((l,i)=>[l,avg(a.rows.map(r=>(r.q10||[])[i]))]).filter(x=>x[1]!==null);
+  const g=granFor(allRows), map=new Map(); a.rows.forEach(r=>{ if(!r.fecha) return; const k=keyOf(r,g); if(!map.has(k)) map.set(k,[]); map.get(k).push(r); });
+  const ev=[...map].sort((p,q)=>p[0].localeCompare(q[0])).slice(-12);
+  const boxH=Math.max(70+attrs.length*34, ev.length>1?230:0, 110);
+  const half=(W-80-16)/2;
+  rr(ctx,40,y,ev.length>1?half:W-80,boxH,12,C.card); tx(ctx,"ATRIBUTOS DEL ASESOR",60,y+32,FB(600,12),C.ink3);
+  const bw=(ev.length>1?half:W-80)-60-230-60;
+  attrs.forEach(([l,v],i)=>{ const yy=y+62+i*34; tx(ctx,l,60,yy+6,FB(500,15),C.ink); rr(ctx,260,yy-4,bw,12,6,C.soft); rr(ctx,260,yy-4,Math.max(12,bw*v/10),12,6,C.acc); tx(ctx,fmt(v,1),260+bw+46,yy+7,FM(600,15),C.ink,"right"); });
+  if(!attrs.length) tx(ctx,"Sin calificaciones de atributos.",60,y+70,FB(500,15),C.ink3);
+  if(ev.length>1){
+    const x0=40+half+16; rr(ctx,x0,y,half,boxH,12,C.card); tx(ctx,"EVOLUCIÓN DEL TNPS",x0+20,y+32,FB(600,12),C.ink3);
+    const ph=boxH-110, base=y+boxH-44, cw=(half-40)/ev.length;
+    const vals=ev.map(([k,rs])=>metrics(rs)); const lo=Math.min(0,Math.floor(Math.min(...vals.map(v=>v.tnps??0),meta())/10)*10), H=100-lo;
+    const yv=v=>base-(v-lo)/H*ph;
+    ctx.setLineDash([6,5]); ctx.strokeStyle=C.ink3; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x0+20,yv(meta())); ctx.lineTo(x0+half-20,yv(meta())); ctx.stroke(); ctx.setLineDash([]);
+    tx(ctx,"Meta "+meta(),x0+half-20,yv(meta())-6,FB(500,11),C.ink3,"right");
+    ev.forEach(([k,rs],i)=>{ const m=vals[i], cx=x0+20+i*cw+cw/2, [c]=bandC(m.tnps), bwid=Math.min(38,cw*.6);
+      if(m.tnps!==null){ const top=yv(m.tnps), bot=yv(Math.max(lo,0)); rr(ctx,cx-bwid/2,Math.min(top,bot),bwid,Math.max(3,Math.abs(bot-top)),4,c); tx(ctx,fmtT(m.tnps),cx,Math.min(top,bot)-6,FM(600,12),c,"center"); }
+      tx(ctx,labOf(k,g),cx,base+18,FB(500,11),C.ink2,"center"); tx(ctx,m.n+" enc.",cx,base+33,FM(400,10),C.ink3,"center"); });
+  }
+  y+=boxH+24;
+  // verbalizaciones
+  const V=[]; a.rows.slice().sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||"")).forEach(r=>r.v.forEach(v=>V.push({r,v})));
+  const show=V.slice(0,6);
+  tx(ctx,`Verbalizaciones${V.length?` (${V.length})`:""}`,40,y,FD(700,22),C.ink); y+=16;
+  if(!show.length){ rr(ctx,40,y,W-80,64,12,C.card); tx(ctx,"Sin verbalizaciones en el periodo.",60,y+39,FB(500,16),C.ink3); y+=64+16; }
+  show.forEach(({r,v})=>{ const lines=wrap(ctx,"“"+v.x+"”",FB(500,17),W-80-60,4); const h=58+lines.length*25+14;
+    rr(ctx,40,y,W-80,h,12,C.card); const sc=npsCat(r.nps)==="Detractor"?C.bad:npsCat(r.nps)==="Promotor"?C.good:C.line; ctx.fillStyle=sc; ctx.fillRect(40,y+10,4,h-20);
+    tx(ctx,`Atención ${fDT(r.fecha)}${r.motivo?" · "+fit(ctx,r.motivo,FB(500,13),520):""}`,62,y+30,FB(500,13),C.ink2);
+    const c=npsCat(r.nps), [cc,cs]= c==="Promotor"?[C.good,C.goodS]:c==="Detractor"?[C.bad,C.badS]:[C.warn,C.warnS];
+    const lab=`Recomendación ${fmt(r.nps)} · ${c||"—"}`; ctx.font=FB(700,13); const lw=ctx.measureText(lab).width+20; rr(ctx,W-60-lw,y+13,lw,26,13,cs); tx(ctx,lab,W-60-lw/2,y+31,FB(700,13),cc,"center");
+    lines.forEach((l,i)=>tx(ctx,l,62,y+64+i*25,FB(500,17),C.ink)); y+=h+12; });
+  if(V.length>show.length){ tx(ctx,`+ ${V.length-show.length} verbalizaciones más en el Excel`,40,y+8,FB(500,13),C.ink3); y+=24; }
+  y+=10; tx(ctx,`Meta tNPS ${meta()} · 9–10 promotor, 7–8 pasivo, 0–6 detractor · Generado ${fDT(nowIso()).split(" · ")[0]}`,40,y+10,FB(500,13),C.ink3); y+=36;
+  return y;
+}
+async function makePng(drawFn){
+  try{ await Promise.all([document.fonts.load(FD(800,30)),document.fonts.load(FB(500,16)),document.fonts.load(FB(700,16)),document.fonts.load(FM(600,15))]); }catch(e){}
+  const probe=document.createElement("canvas"); probe.width=1200; probe.height=10;
+  const H=Math.ceil(drawFn(probe.getContext("2d")));
+  const S=Math.max(.5,Math.min(2,Math.sqrt(16e6/(1200*H)),30000/H));
+  const cv=document.createElement("canvas"); cv.width=1200*S; cv.height=H*S; const ctx=cv.getContext("2d"); ctx.scale(S,S); drawFn(ctx);
+  return await new Promise(res=>cv.toBlob(res,"image/png"));
+}
+async function imgGeneral(){
+  const rows=filtered(); if(!rows.length){ toast("No hay encuestas con estos filtros.",true); return; }
+  const blob=await makePng(ctx=>drawGeneral(ctx,rows)); await saveFile(`tNPS_General_${periodSlug()}.png`,blob,toast);
+}
+async function imgAsesor(){
+  const rows=filtered(), a=groups(rows).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; }
+  const blob=await makePng(ctx=>drawAsesor(ctx,a,rows)); await saveFile(`tNPS_${slug(a.asesor)}_${periodSlug()}.png`,blob,toast2);
+}
+/* Reporte enfocado en verbalizaciones (por asesor) */
+const isOpp=(r,v)=>r.nps!==null&&r.nps<=6;
+function verbList(a){
+  const V=[]; a.rows.forEach(r=>r.v.forEach(v=>V.push({r,v,opp:isOpp(r,v)})));
+  V.sort((p,q)=>(q.opp-p.opp)||(q.r.fecha||"").localeCompare(p.r.fecha||""));
+  return V;
+}
+function verbStats(V){
+  const sent={Negativo:0,Neutral:0,Positivo:0,Mixto:0,"Sin clasificar":0}, temas=new Map();
+  V.forEach(({v})=>{ const s=v.sent?sentEs(v.sent):"Sin clasificar"; sent[s]=(sent[s]||0)+1; (v.tema||"Sin tema").split(/\s*[,;]\s*/).filter(Boolean).forEach(t=>temas.set(t,(temas.get(t)||0)+1)); });
+  return {sent, temas:[...temas].sort((a,b)=>b[1]-a[1]), opp:V.filter(x=>x.opp).length};
+}
+async function excelVerbAsesor(){ const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; } await excelVerbReport([{a,V:verbList(a)}],toast2); }
+function drawVerbAsesor(ctx,a){
+  const W=1200, cac=cacName(a.rows), V=verbList(a), st=verbStats(V); let y=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,40000);
+  headerDraw(ctx,W,a.asesor,`Verbalizaciones de clientes · ${cac}${a.cod?" · "+a.cod:""}`,periodLabel()); y=146;
+  // resumen
+  const kw=(W-80-16*3)/4, kh=96, [tc]=bandC(a.tnps);
+  kpiDraw(ctx,40,y,kw,kh,"Verbalizaciones",String(V.length),`de ${a.n} encuestas`);
+  kpiDraw(ctx,40+(kw+16),y,kw,kh,"Áreas de oportunidad",String(st.opp),"recomendación de 0 a 6",st.opp?C.bad:C.ink);
+  kpiDraw(ctx,40+2*(kw+16),y,kw,kh,"Reconocimientos",String(V.length-st.opp),"positivas o neutrales",C.good);
+  kpiDraw(ctx,40+3*(kw+16),y,kw,kh,"tNPS del periodo",fmtT(a.tnps),`meta ${meta()} · ${estatus(a.tnps)}`,tc);
+  y+=kh+20;
+  if(st.temas.length){
+    const T=st.temas.slice(0,6); rr(ctx,40,y,W-80,56+Math.ceil(T.length/2)*36,12,C.card);
+    tx(ctx,"TEMAS MENCIONADOS",60,y+32,FB(600,12),C.ink3);
+    const mx=T[0][1], cw=(W-80-60)/2;
+    T.forEach(([t,n],i)=>{ const cx=60+(i%2)*(cw+20), cy=y+58+Math.floor(i/2)*36; tx(ctx,fit(ctx,t,FB(500,15),cw-150),cx,cy+6,FB(500,15),C.ink);
+      const bw=110; rr(ctx,cx+cw-bw-40,cy-5,bw,12,6,C.soft); rr(ctx,cx+cw-bw-40,cy-5,Math.max(12,bw*n/mx),12,6,C.acc); tx(ctx,n,cx+cw-14,cy+6,FM(600,14),C.ink,"right"); });
+    y+=56+Math.ceil(T.length/2)*36+24;
+  }
+  if(!V.length){ rr(ctx,40,y,W-80,90,12,C.card); tx(ctx,"Este asesor no tiene verbalizaciones en el periodo seleccionado.",60,y+52,FB(500,18),C.ink3); y+=90+24; }
+  const show=V.slice(0,24); let sec=null;
+  show.forEach(({r,v,opp})=>{
+    const s=opp?"opp":"ok";
+    if(s!==sec){ sec=s; tx(ctx,opp?"Áreas de oportunidad":"Reconocimientos y comentarios neutrales",40,y+6,FD(700,22),opp?C.bad:C.good); y+=22; }
+    const lines=wrap(ctx,"“"+v.x+"”",FB(500,18),W-80-64,7), h=96+lines.length*27;
+    rr(ctx,40,y,W-80,h,12,C.card); ctx.fillStyle=opp?C.bad:(npsCat(r.nps)==="Promotor"?C.good:C.mid); ctx.fillRect(40,y+10,5,h-20);
+    tx(ctx,`${fDT(r.fecha)}${r.resp?"  ·  respondió "+fT(r.resp):""}`,64,y+30,FM(600,14),C.ink2);
+    const c=npsCat(r.nps), [cc,cs]= c==="Promotor"?[C.good,C.goodS]:c==="Detractor"?[C.bad,C.badS]:[C.warn,C.warnS];
+    const lab=`Recomendación ${fmt(r.nps)} · ${c||"—"}`; ctx.font=FB(700,13); const lw=ctx.measureText(lab).width+20; rr(ctx,W-60-lw,y+12,lw,26,13,cs); tx(ctx,lab,W-60-lw/2,y+30,FB(700,13),cc,"center");
+    lines.forEach((l,i)=>tx(ctx,l,64,y+66+i*27,FB(500,18),C.ink));
+    const meta2=[r.motivo,v.tema&&("Tema: "+v.tema),r.q5!==null&&("Sat. asesor "+fmt(r.q5)),r.esp!==null&&("Espera "+fmt(r.esp))].filter(Boolean).join("  ·  ");
+    tx(ctx,fit(ctx,meta2,FB(500,13),W-80-64-20),64,y+h-18,FB(500,13),C.ink3);
+    y+=h+12; });
+  if(V.length>show.length){ tx(ctx,`+ ${V.length-show.length} verbalizaciones más en el Excel de verbalizaciones`,40,y+8,FB(500,14),C.ink3); y+=26; }
+  y+=10; tx(ctx,`Generado ${fDT(nowIso()).split(" · ")[0]} · Áreas de oportunidad: recomendación de 0 a 6`,40,y+10,FB(500,13),C.ink3); y+=36;
+  return y;
+}
+async function imgVerbAsesor(){ const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; } await imgVerbReport([{a,V:verbList(a)}],toast2); }
+
+/* Ficha de aclaración: verbalizaciones seleccionadas con todos sus rubros */
+const RUBROS=[["Recomendación del CAC","nps"],["Satisfacción con el asesor","q5"],["Tiempo de espera para pasar con un asesor","esp"],["Tiempo total del trámite","tra"],["Facilidad para realizar el trámite","fac"]];
+const ATTRL=["Amabilidad del asesor","Orientación y asesoría brindada","Nivel de conocimiento del asesor","Claridad de la información","Interés para resolver sus necesidades"];
+function rubrosOf(r){ return [...RUBROS.map(([l,k])=>[l,r[k]]),...ATTRL.map((l,i)=>[l,(r.q10||[])[i]??null]),...(r.ex||[])]; }
+const scoreC=v=>v===null||v===undefined?[C.ink3,C.soft]:v>=9?[C.good,C.goodS]:v>=7?[C.warn,C.warnS]:[C.bad,C.badS];
+const prodClean=p=>String(p||"").split(",").map(s=>s.trim()).filter(s=>s&&!/^(xx)?\d+$/.test(s)).join(", ");
+function selCountText(){ const n=state.vsel.size; if(!n) return "Ninguna seleccionada"; const as=new Set(); DATA.forEach(r=>{ if(state.vsel.has(r.id+"|nv")) as.add(r.asesor); r.v.forEach((v,i)=>{ if(state.vsel.has(r.id+"|"+i)) as.add(r.asesor); }); });
+  return `${n} seleccionada${n>1?"s":""} · ${as.size} asesor${as.size>1?"es":""}`; }
+function selbarHTML(scope){ const n=state.vsel.size;
+  return `<div class="selbar"><div class="selt"><b>Aclaraciones</b><span class="vsCount">${selCountText()}</span><small>Puedes marcar verbalizaciones de varios asesores; la selección se conserva al cambiar de asesor o de filtro.</small></div>
+    <button type="button" class="btn" data-act="all" data-scope="${scope}">Seleccionar ${scope==="feed"?"visibles":"todas"}</button><button type="button" class="btn" data-act="none">Limpiar</button>
+    <button type="button" class="btn primary vsImg" data-act="img"${DL?"":" hidden"}${n?"":" disabled"}>Imagen para aclaración</button><button type="button" class="btn primary vsXls" data-act="xls"${DL?"":" hidden"}${n?"":" disabled"}>Excel para aclaración</button><span class="exmsg vsMsg" role="status"></span></div>`; }
+function selGroups(){
+  const map=new Map(), put=(r,v)=>{ if(!map.has(r.asesor)) map.set(r.asesor,[]); map.get(r.asesor).push({r,v}); };
+  DATA.forEach(r=>{ if(state.vsel.has(r.id+"|nv")) put(r,{t:"Verbalización",x:"",nv:true}); r.v.forEach((v,i)=>{ if(state.vsel.has(r.id+"|"+i)) put(r,v); }); });
+  const F=groups(filtered());
+  return [...map].sort((x,y)=>x[0].localeCompare(y[0])).map(([name,items])=>{ items.sort((p,q)=>(p.r.fecha||"").localeCompare(q.r.fecha||""));
+    let a=F.find(x=>x.asesor===name); if(!a){ const rs=DATA.filter(r=>r.asesor===name); a={asesor:name,cod:items[0].r.cod,rows:rs,...metrics(rs)}; }
+    return {a,items}; }); }
+function selItems(a){ const out=[]; a.rows.forEach(r=>r.v.forEach((v,i)=>{ if(state.vsel.has(r.id+"|"+i)) out.push({r,v}); })); return out.sort((p,q)=>(p.r.fecha||"").localeCompare(q.r.fecha||"")); }
+function drawAclaracion(ctx,G){
+  const W=1200, total=G.reduce((s,g)=>s+g.items.length,0); let y=0, idxG=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,90000);
+  const cacAll=cacName(G.flatMap(g=>g.a.rows));
+  headerDraw(ctx,W,G.length>1?`Aclaración de encuestas · ${G.length} asesores`:"Aclaración de encuesta",`${cacAll} · Encuestas Qualtrics`,`Generado ${fDT(nowIso()).split(" · ")[0]}`); y=146;
+  G.forEach(({a,items})=>{ const cac=cacName(a.rows);
+  rr(ctx,40,y,W-80,112,12,C.card);
+  tx(ctx,"DATOS DEL ASESOR",60,y+30,FB(600,12),C.ink3);
+  tx(ctx,fit(ctx,a.asesor,FD(800,26),620),60,y+66,FD(800,26),C.ink);
+  tx(ctx,[a.cod&&("Clave "+a.cod),cac,`${items.length} verbalización${items.length>1?"es":""} seleccionada${items.length>1?"s":""}`].filter(Boolean).join("  ·  "),60,y+94,FB(500,15),C.ink2);
+  const [tc]=bandC(a.tnps);
+  tx(ctx,"TNPS DEL PERIODO",W-60,y+30,FB(600,12),C.ink3,"right");
+  tx(ctx,fmtT(a.tnps),W-60,y+72,FD(800,34),tc,"right");
+  tx(ctx,`${a.n} encuestas · ${periodLabel()}`,W-60,y+94,FB(500,13),C.ink2,"right");
+  y+=112+20;
+  items.forEach(({r,v})=>{ const idx=idxG++;
+    const y0=y, x0=40, w=W-80;
+    // measure-free layout: draw background after computing height
+    const infoCols=4, cw=(w-40-3*16)/infoCols;
+    const info=[["Fecha de atención",fDT(r.fecha).split(" · ")[0]],["Hora de atención",fT(r.fecha)||"—"],["Hora de respuesta",fT(r.resp)||"—"],["Tipo de cliente",r.tipo||"—"],
+      ["Motivo de visita",r.motivo||"—",2],["Trámite resuelto",r.rt||(r.res===null?"—":r.res?"Sí":"No")],["Ofrecimiento",r.of===null?"—":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):"")]];
+    const qlines=wrap(ctx,v.nv?"El cliente no dejó verbalización.":"“"+v.x+"”",FB(500,19),w-80,10);
+    const rub=rubrosOf(r), half=Math.ceil(rub.length/2), rowH=40;
+    const h=52+2*74+16+(qlines.length*28+62)+20+40+half*rowH+20;
+    rr(ctx,x0,y0,w,h,14,C.card);
+    // encabezado de la encuesta
+    tx(ctx,`ENCUESTA ${idx+1} DE ${total}`,x0+20,y0+34,FB(700,13),C.acc);
+    tx(ctx,"ID "+(r.id||"—"),x0+w-20,y0+34,FM(600,14),C.ink2,"right");
+    ctx.fillStyle=C.line; ctx.fillRect(x0+20,y0+48,w-40,1);
+    // datos de la encuesta
+    let cx=x0+20, row=0, col=0;
+    info.forEach(([l,val,span])=>{ span=span||1; if(col+span>infoCols){ row++; col=0; }
+      const xx=x0+20+col*(cw+16), yy=y0+60+row*74, ww=cw*span+16*(span-1);
+      tx(ctx,l.toUpperCase(),xx,yy+16,FB(600,11),C.ink3);
+      wrap(ctx,val,FB(600,15),ww,2).forEach((ln,i)=>tx(ctx,ln,xx,yy+38+i*19,FB(600,15),C.ink));
+      col+=span; });
+    y=y0+52+2*74+16;
+    // verbalización
+    const vh=qlines.length*28+62; const sc=npsCat(r.nps)==="Detractor"?C.bad:npsCat(r.nps)==="Promotor"?C.good:C.mid;
+    rr(ctx,x0+20,y,w-40,vh,10,C.soft); ctx.fillStyle=sc; ctx.fillRect(x0+20,y+8,5,vh-16);
+    tx(ctx,(v.t||"Verbalización").toUpperCase(),x0+40,y+26,FB(600,11),C.ink3);
+    qlines.forEach((ln,i)=>tx(ctx,ln,x0+40,y+54+i*28,FB(500,19),C.ink));
+    const tm=v.tema?("Tema: "+v.tema):"";
+    if(tm) tx(ctx,fit(ctx,tm,FB(500,13),w-80),x0+40,y+vh-14,FB(500,13),C.ink2);
+    y+=vh+20;
+    // calificaciones
+    tx(ctx,"CALIFICACIÓN POR RUBRO (0 A 10)",x0+20,y+16,FB(700,12),C.ink3); y+=30;
+    const colW=(w-40-24)/2;
+    rub.forEach(([l,val],i)=>{ const c2=i<half?0:1, rr2=i<half?i:i-half; const xx=x0+20+c2*(colW+24), yy=y+rr2*rowH;
+      if(rr2%2===0){ ctx.fillStyle=C.soft; ctx.globalAlpha=.5; ctx.fillRect(xx,yy,colW,rowH); ctx.globalAlpha=1; }
+      tx(ctx,fit(ctx,l,FB(500,15),colW-110),xx+12,yy+26,FB(500,15),C.ink);
+      const [fc,bc]=scoreC(val); rr(ctx,xx+colW-82,yy+7,72,26,6,bc); tx(ctx,val===null||val===undefined?"Sin resp.":fmt(val),xx+colW-46,yy+26,val===null||val===undefined?FB(600,12):FM(700,15),fc,"center"); });
+    y=y0+h+18;
+  });
+  y+=10; });
+  tx(ctx,"Escala 0 a 10 · Verde 9–10 · Amarillo 7–8 · Rojo 0–6 · Recomendación: 9–10 promotor, 7–8 pasivo, 0–6 detractor · Fuente: Qualtrics",40,y+8,FB(500,13),C.ink3); y+=36;
+  return y;
+}
+function aclName(G,ext){ const all=G.flatMap(g=>g.items), d=all.map(x=>(x.r.fecha||"").slice(0,10)).sort()[0]||"";
+  return G.length===1 ? `Aclaracion_${slug(G[0].a.asesor)}_${d}${all.length>1?"_"+all.length+"_encuestas":""}.${ext}` : `Aclaracion_${G.length}_asesores_${all.length}_encuestas_${d}.${ext}`; }
+async function imgAclaracion(){
+  const G=selGroups(); if(!G.length){ toast3("Selecciona al menos una verbalización.",true); return; }
+  const blob=await makePng(ctx=>drawAclaracion(ctx,G));
+  await saveFile(aclName(G,"png"),blob,toast3);
+}
+function toast3(t,bad){ const ms=document.querySelectorAll(".vsMsg"); ms.forEach(m=>{ m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; }); clearTimeout(toast3._t); toast3._t=setTimeout(()=>document.querySelectorAll(".vsMsg").forEach(m=>m.textContent=""),5000); }
+function updSelBar(){ const n=state.vsel.size, txt=selCountText();
+  document.querySelectorAll(".vsCount").forEach(c=>c.textContent=txt);
+  document.querySelectorAll(".vsImg,.vsXls").forEach(b=>b.disabled=!n);
+  document.querySelectorAll("[data-vk]").forEach(i=>{ i.checked=state.vsel.has(i.dataset.vk); i.closest(".vcard").classList.toggle("picked",i.checked); }); }
+/* Excel con formato y colores (ExcelJS; si no carga, se exporta sin formato) */
+const XC={head:"FF2F6FDE",headF:"FFFFFFFF",dark:"FF1C2636",zebra:"FFF5F8FD",line:"FFD9E2EF",label:"FFEEF3FA",labelF:"FF4F5B6E",sec:"FFE6EFFF",secF:"FF1F4FB0",
+  good:"FFDCF3E7",goodF:"FF127A4B",warn:"FFFDEFD6",warnF:"FFA15C00",bad:"FFFBE1E3",badF:"FFB4232F",note:"FFFFF8DB",grayF:"FF8590A2"};
+const xFill=argb=>({type:"pattern",pattern:"solid",fgColor:{argb}});
+const xThin={style:"thin",color:{argb:XC.line}}, xBorder={top:xThin,left:xThin,bottom:xThin,right:xThin};
+const SCOREH=new Set(["Recomendación (0-10)","Recomendación","Sat. asesor","Atributos","Tiempo espera","Tiempo trámite","Facilidad",...ATTR,...ATTRL,"Satisfacción con el asesor","Promedio (0-10)"]);
+const palScore=v=>typeof v!=="number"?null: v>=9?[XC.good,XC.goodF]: v>=7?[XC.warn,XC.warnF]:[XC.bad,XC.badF];
+const palTnps=v=>{ if(typeof v!=="number") return null; const b=band(v); return b==="good"?[XC.good,XC.goodF]:b==="warn"?[XC.warn,XC.warnF]:[XC.bad,XC.badF]; };
+const palText=s=>{ s=String(s||""); return /^(Promotor|En meta|Reconocimiento|Positivo|Sí, y estoy satisfecho|Alto)/.test(s)?[XC.good,XC.goodF]: /^(Pasivo|Cerca|Medio)/.test(s)?[XC.warn,XC.warnF]: /^(Detractor|Fuera|Área de oportunidad|Negativo|Bajo|No\b)/.test(s)?[XC.bad,XC.badF]:null; };
+function colKind(h){ h=String(h||""); if(/tNPS/i.test(h)) return "tnps"; if(SCOREH.has(h)) return "score"; if(/^(Categoría|Estatus|Clasificación|Sentimiento|Nivel)$/.test(h)) return "text";
+  if(/%$/.test(h)) return "pct"; if(/^(Verbalización|Motivo|Acción \/ compromiso|Tema|Pregunta|Trámite resuelto)$/.test(h)) return "wrap"; return ""; }
+function xPaint(cell,pal,bold){ if(!pal) return; cell.fill=xFill(pal[0]); cell.font={...(cell.font||{}),color:{argb:pal[1]},bold:true}; }
+function xTable(wb,name,aoa,widths){
+  const H=aoa[0]||[], ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:1}]});
+  ws.columns=(widths||H.map(()=>14)).map(w=>({width:w}));
+  aoa.forEach(r=>ws.addRow(r.map(v=>v===undefined||v===""?null:v)));
+  const kinds=H.map(colKind), hr=ws.getRow(1); hr.height=34;
+  H.forEach((h,c)=>{ const cell=hr.getCell(c+1); cell.fill=xFill(XC.head); cell.font={bold:true,color:{argb:XC.headF},size:11}; cell.alignment={horizontal:"center",vertical:"middle",wrapText:true}; cell.border=xBorder; });
+  for(let i=2;i<=aoa.length;i++){
+    const row=ws.getRow(i), src=aoa[i-1], total=String(src[0]||"").startsWith("Total");
+    for(let c=1;c<=H.length;c++){
+      const cell=row.getCell(c), v=src[c-1], k=kinds[c-1];
+      cell.border=xBorder; if(i%2===1) cell.fill=xFill(XC.zebra);
+      cell.alignment={vertical:"middle",wrapText:k==="wrap",horizontal:typeof v==="number"||k==="text"?"center":"left"};
+      if(total) cell.font={bold:true};
+      if(typeof v==="number"&&!Number.isInteger(v)) cell.numFmt="0.0";
+      if(k==="pct"&&typeof v==="number") cell.numFmt='0"%"';
+      if(k==="score") xPaint(cell,palScore(v)); else if(k==="tnps") xPaint(cell,palTnps(v)); else if(k==="text") xPaint(cell,palText(v));
+      if(H[c-1]==="Acción / compromiso"){ cell.fill=xFill(XC.note); }
+    }
+    if(kinds.includes("wrap")){ const txt=src.map((v,j)=>kinds[j]==="wrap"?String(v||""):"").reduce((m,s,j)=>Math.max(m,Math.ceil(s.length/Math.max(10,(widths?widths[j]:14)*1.1))),1); row.height=Math.min(120,Math.max(18,txt*15)); }
+  }
+  if(aoa.length>1) ws.autoFilter={from:{row:1,column:1},to:{row:1,column:H.length}};
+  return ws;
+}
+const RES_HEADS=new Set(["Indicador","Sentimiento","Tema","Atributo"]);
+function xResumen(wb,name,aoa,widths){
+  const ws=wb.addWorksheet(name,{views:[{showGridLines:false}]});
+  ws.columns=(widths||[34,30]).map(w=>({width:w}));
+  aoa.forEach((r,i)=>{
+    const row=ws.addRow(r.map(v=>v===undefined?null:v));
+    if(i===0){ ws.mergeCells(row.number,1,row.number,2); const c=row.getCell(1); c.fill=xFill(XC.head); c.font={bold:true,size:16,color:{argb:XC.headF}}; c.alignment={vertical:"middle",indent:1}; row.height=34; return; }
+    if(!r.length||r.every(v=>v===null||v===undefined||v==="")){ row.height=8; return; }
+    if(RES_HEADS.has(r[0])){ [1,2].forEach(n=>{ const c=row.getCell(n); c.fill=xFill(XC.dark); c.font={bold:true,color:{argb:XC.headF}}; c.border=xBorder; c.alignment={vertical:"middle",indent:1}; }); row.height=22; return; }
+    const a=row.getCell(1), b=row.getCell(2), l=String(r[0]||""), v=r[1];
+    a.fill=xFill(XC.label); a.font={color:{argb:XC.labelF},bold:true}; a.border=xBorder; a.alignment={vertical:"middle",indent:1,wrapText:true};
+    b.font={bold:true,size:12}; b.border=xBorder; b.alignment={vertical:"middle",horizontal:"left",indent:1,wrapText:true};
+    if(typeof v==="number"&&!Number.isInteger(v)) b.numFmt="0.0";
+    if(/%$/.test(l)&&typeof v==="number") b.numFmt='0"%"';
+    if(/tNPS/i.test(l)) xPaint(b,palTnps(v)); else if(l==="Estatus") xPaint(b,palText(v)); else if(ATTR.includes(l)||/\(0-10\)/.test(l)) xPaint(b,palScore(v));
+    else if(l==="Áreas de oportunidad"&&v>0) b.font={bold:true,size:12,color:{argb:XC.badF}};
+    row.height=20;
+  });
+  return ws;
+}
+function makeBook(){
+  if(window.ExcelJS){ const wb=new ExcelJS.Workbook(); wb.creator="Tablero tNPS CAC"; wb.created=new Date();
+    return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>(name==="Resumen"?xResumen:xTable)(wb,name,s.aoa,s.w), buf:async()=>await wb.xlsx.writeBuffer(), wb}; }
+  const wb=XLSX.utils.book_new();
+  return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>XLSX.utils.book_append_sheet(wb,sheet(s.aoa,s.w),name), buf:async()=>XLSX.write(wb,{bookType:"xlsx",type:"array"}), wb:null};
+}
+/* Excel para aclaración */
+function rubroNivel(v){ return typeof v!=="number"?"Sin respuesta": v>=9?"Alto (9-10)": v>=7?"Medio (7-8)":"Bajo (0-6)"; }
+async function excelAclaracion(){
+  const G=selGroups(); if(!G.length){ toast3("Selecciona al menos una verbalización.",true); return; }
+  const items=G.flatMap(g=>g.items), cac=cacName(G.flatMap(g=>g.a.rows)), fname=aclName(G,"xlsx");
+  // hoja plana (sirve también como respaldo sin formato)
+  const rubLabels=[]; items.forEach(({r})=>rubrosOf(r).forEach(([l])=>{ if(!rubLabels.includes(l)) rubLabels.push(l); }));
+  rubLabels.forEach(l=>SCOREH.add(l));
+  const flat=[["ID respuesta","Fecha","Hora atención","Hora respuesta","Asesor","Clave","CAC","Tipo cliente","Motivo","Trámite resuelto","Ofrecimiento","Pregunta","Verbalización","Tema",...rubLabels],
+    ...items.map(({r,v})=>{ const rm=new Map(rubrosOf(r)); return [r.id,r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),r.asesor,r.cod,r.pv?"CAC "+r.pv:cac,r.tipo,r.motivo,r.rt||(r.res===null?"":r.res?"Sí":"No"),
+      r.of===null?"":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""),v.t,v.x.replace(/\s+/g," ").trim(),v.tema,...rubLabels.map(l=>rm.has(l)?rm.get(l):null)]; })];
+  const flatW=[20,11,9,9,30,10,18,11,30,30,24,18,60,30,...rubLabels.map(()=>14)];
+  if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(flat,flatW),"Detalle"); await saveFile(fname,new Blob([await B.buf()]),toast3); return; }
+  const wb=new ExcelJS.Workbook(); wb.creator="Tablero tNPS CAC"; wb.created=new Date();
+  const ws=wb.addWorksheet("Aclaración",{views:[{showGridLines:false}],pageSetup:{orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
+  ws.columns=[{width:38},{width:20},{width:46}];
+  const add=vals=>ws.addRow(vals);
+  const fullDate=iso=>{ if(!iso) return "—"; const [y,m,d]=iso.slice(0,10).split("-"); return `${Number(d)} ${MES[Number(m)-1]} ${y}`; };
+  const band2=(text,fill,fontArgb,size,h)=>{ const r=add([text]); ws.mergeCells(r.number,1,r.number,3); const c=r.getCell(1); c.fill=xFill(fill); c.font={bold:true,size:size||12,color:{argb:fontArgb}}; c.alignment={vertical:"middle",indent:1}; r.height=h||24; return r; };
+  const kv=(label,val,pal)=>{ const r=add([label,val===null||val===undefined||val===""?"—":val]); ws.mergeCells(r.number,2,r.number,3);
+    const a=r.getCell(1), b=r.getCell(2);
+    a.fill=xFill(XC.label); a.font={bold:true,color:{argb:XC.labelF}}; a.border=xBorder; a.alignment={vertical:"middle",indent:1};
+    b.font={bold:true}; b.border=xBorder; b.alignment={vertical:"middle",horizontal:"left",indent:1,wrapText:true}; if(pal) xPaint(b,pal);
+    const len=String(val??"").length; r.height=len>62?Math.min(60,20+Math.ceil(len/62-1)*15):20; return r; };
+  band2(G.length>1?`Aclaración de encuestas · ${G.length} asesores`:"Aclaración de encuesta",XC.head,XC.headF,18,36);
+  band2(`${cac} · Encuestas Qualtrics · Generado ${fullDate(nowIso())}`,XC.sec,XC.secF,11,20).getCell(1).font={italic:true,color:{argb:XC.secF},size:11};
+  add([]).height=8;
+  let gIdx=0;
+  G.forEach(({a,items:its},gi)=>{
+  if(gi>0) add([]).height=14;
+  band2(G.length>1?`DATOS DEL ASESOR ${gi+1} DE ${G.length}`:"DATOS DEL ASESOR",XC.dark,XC.headF,11,22);
+  kv("Asesor",a.asesor);
+  kv("Clave",a.cod);
+  kv("CAC",cacName(a.rows));
+  kv("Periodo del reporte",periodLabel());
+  kv("tNPS del periodo",r0(a.tnps),palTnps(a.tnps));
+  kv("Estatus vs meta",`${estatus(a.tnps)} (meta ${meta()})`,palText(estatus(a.tnps)));
+  kv("Encuestas del periodo",a.n);
+  kv("Verbalizaciones seleccionadas",its.length);
+  its.forEach(({r,v})=>{ const idx=gIdx++;
+    add([]).height=10;
+    band2(`ENCUESTA ${idx+1} DE ${items.length}   ·   ID ${r.id||"—"}`,XC.head,XC.headF,12,26);
+    kv("Fecha de atención",fullDate(r.fecha));
+    kv("Hora de atención",fT(r.fecha));
+    kv("Hora de respuesta",fT(r.resp));
+    kv("Tipo de cliente",r.tipo);
+    kv("Motivo de visita",r.motivo);
+    kv("Trámite resuelto",r.rt||(r.res===null?"—":r.res?"Sí":"No"),palText(r.rt||(r.res===false?"No":"")));
+    kv("Ofrecimiento",r.of===null?"—":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""));
+    kv("Recomendación del CAC",`${fmt(r.nps)} · ${npsCat(r.nps)||"—"}`,palText(npsCat(r.nps)));
+    const vr=add([v.t||"Verbalización",v.nv?"El cliente no dejó verbalización.":`“${v.x.replace(/\s+/g," ").trim()}”`]); ws.mergeCells(vr.number,2,vr.number,3);
+    const vl=vr.getCell(1); vl.fill=xFill(XC.label); vl.font={bold:true,color:{argb:XC.labelF}}; vl.border=xBorder; vl.alignment={vertical:"top",indent:1};
+    const vc=vr.getCell(2); vc.fill=xFill(npsCat(r.nps)==="Detractor"?XC.bad:npsCat(r.nps)==="Promotor"?XC.good:XC.zebra); vc.font={italic:true,size:12,color:{argb:v.nv?XC.grayF:XC.dark}}; vc.alignment={vertical:"top",wrapText:true,indent:1}; vc.border=xBorder;
+    vr.height=Math.min(220,Math.max(32,Math.ceil(v.x.length/60)*17+14));
+    kv("Tema",v.tema);
+    add([]).height=6;
+    const hr=add(["Rubro evaluado","Calificación (0-10)","Nivel"]); hr.height=22;
+    [1,2,3].forEach(n=>{ const c=hr.getCell(n); c.fill=xFill(XC.dark); c.font={bold:true,color:{argb:XC.headF}}; c.alignment={vertical:"middle",horizontal:n===1?"left":"center",indent:n===1?1:0}; c.border=xBorder; });
+    rubrosOf(r).forEach(([l,val],i)=>{ const rw=add([l,typeof val==="number"?val:"Sin respuesta",rubroNivel(val)]); rw.height=20;
+      const c1=rw.getCell(1); c1.border=xBorder; c1.alignment={vertical:"middle",indent:1,wrapText:true}; if(i%2===0) c1.fill=xFill(XC.zebra);
+      const p=palScore(val), c2=rw.getCell(2), c3=rw.getCell(3);
+      [c2,c3].forEach(c=>{ c.border=xBorder; c.alignment={vertical:"middle",horizontal:"center"}; if(p){ xPaint(c,p); } else { c.font={italic:true,color:{argb:XC.grayF}}; } });
+      if(typeof val==="number") c2.font={bold:true,size:12,color:{argb:p[1]}}; });
+  });
+  });
+  add([]).height=10;
+  const ft=add(["Escala 0 a 10 · Alto 9–10 (verde) · Medio 7–8 (amarillo) · Bajo 0–6 (rojo) · Recomendación: 9–10 promotor, 7–8 pasivo, 0–6 detractor · Fuente: Qualtrics"]);
+  ws.mergeCells(ft.number,1,ft.number,3); ft.getCell(1).font={italic:true,size:9,color:{argb:XC.grayF}}; ft.getCell(1).alignment={wrapText:true}; ft.height=28;
+  xTable(wb,"Detalle",flat,flatW);
+  await saveFile(fname,new Blob([await wb.xlsx.writeBuffer()]),toast3);
+}
+
+/* Centro de verbalizaciones: uno o varios asesores */
+function vChosen(rows){ const G=groups(rows); return state.vAses.size? G.filter(a=>state.vAses.has(a.asesor)) : G; }
+function vFilterList(V){ return state.vf==="det"? V.filter(x=>npsCat(x.r.nps)==="Detractor") : V; }
+function renderVChips(rows){
+  const G=groups(rows).map(a=>({a,vc:a.rows.reduce((s,r)=>s+r.v.length,0)})).sort((x,y)=>y.vc-x.vc||x.a.asesor.localeCompare(y.a.asesor));
+  [...state.vAses].forEach(n=>{ if(!G.some(g=>g.a.asesor===n)) state.vAses.delete(n); });
+  const all=!state.vAses.size;
+  $("#vchips").innerHTML=`<button type="button" class="achip" data-va="" aria-pressed="${all}">Todos los asesores</button>`+
+    G.map(({a,vc})=>`<button type="button" class="achip${vc?"":" dim"}" data-va="${esc(a.asesor)}" aria-pressed="${state.vAses.has(a.asesor)}"><span class="ck" aria-hidden="true">${state.vAses.has(a.asesor)?"✓":""}</span>${esc(a.asesor)} <b class="cnt">${vc}</b></button>`).join("");
+  const G2=vChosen(rows), nv=G2.reduce((s,a)=>s+vFilterList(verbList(a)).length,0);
+  $("#vscope").textContent = all ? `Todos los asesores · ${nv} verbalizaciones` : `${G2.length} asesor${G2.length>1?"es":""} seleccionado${G2.length>1?"s":""} · ${nv} verbalizaciones`;
+}
+function renderFeed(rows){
+  renderVChips(rows);
+  const G=vChosen(rows).map(a=>({a,V:vFilterList(verbList(a))})).filter(g=>g.V.length).sort((x,y)=>y.V.length-x.V.length||x.a.asesor.localeCompare(y.a.asesor));
+  const tot=G.reduce((s,g)=>s+g.V.length,0);
+  if(!tot){ $("#feed").innerHTML='<div class="empty">No hay verbalizaciones para los asesores y filtros elegidos.</div>'; return; }
+  let left=state.feedN, html=selbarHTML("feed");
+  for(const {a,V} of G){ if(left<=0) break; const show=V.slice(0,left); left-=show.length; const [c]=[band(a.tnps)];
+    html+=`<div class="vgroup"><div class="vgh"><div><b>${esc(a.asesor)}</b><span>${esc(a.cod||"")}</span></div><div class="vgm"><span class="pill ${c}">${fmtT(a.tnps)}</span><span>${V.length} verbalizaci${V.length>1?"ones":"ón"} · ${a.n} encuestas</span></div></div>`+
+      show.map(({r,v})=>vcard(r,v,false,r.id+"|"+r.v.indexOf(v))).join("")+`</div>`; }
+  const shown=Math.min(tot,state.feedN);
+  html+=(tot>shown?`<button type="button" class="btn more" id="feedMore">Ver más (${tot-shown} restantes)</button>`:"")+`<div class="legend">${tot} verbalizaciones</div>`;
+  $("#feed").innerHTML=html;
+}
+function reportGroups(){ return vChosen(filtered()).map(a=>({a,V:vFilterList(verbList(a))})).filter(g=>g.V.length||state.vAses.has(g.a.asesor)).sort((x,y)=>x.a.asesor.localeCompare(y.a.asesor)); }
+function repName(G,ext){ return G.length===1?`Verbalizaciones_${slug(G[0].a.asesor)}_${periodSlug()}.${ext}`:`Verbalizaciones_${state.vAses.size?G.length+"_asesores":"todos"}_${periodSlug()}.${ext}`; }
+async function excelVerbReport(G,say){
+  if(!G.length){ say("No hay verbalizaciones para generar.",true); return; }
+  const all=G.flatMap(g=>g.V), cac=cacName(G.flatMap(g=>g.a.rows)), B=makeBook(), temas=new Map();
+  all.forEach(({v})=>(v.tema||"Sin tema").split(/\s*[,;]\s*/).filter(Boolean).forEach(t=>temas.set(t,(temas.get(t)||0)+1)));
+  const opp=all.filter(x=>x.opp).length;
+  const res=[[G.length===1?`Verbalizaciones de clientes · ${G[0].a.asesor}`:`Verbalizaciones de clientes · ${G.length} asesores`],[],["CAC",cac],
+    ...(G.length===1?[["Asesor",G[0].a.asesor],["Clave",G[0].a.cod]]:[["Asesores",G.map(g=>g.a.asesor).join(", ")]]),
+    ["Periodo",periodLabel()],["Filtro",state.vf==="det"?"Solo detractores":"Todas"],[],
+    ["Indicador","Valor"],["Verbalizaciones",all.length],["Áreas de oportunidad",opp],["Reconocimientos / neutrales",all.length-opp],[],["Tema","Menciones"],...[...temas].sort((a,b)=>b[1]-a[1])];
+  B.add(B.sheet(res,[34,60]),"Resumen");
+  if(G.length>1) B.add(B.sheet([["Asesor","Clave","Encuestas","tNPS","Estatus","Verbalizaciones","Áreas de oportunidad","Reconocimientos"],
+    ...G.map(({a,V})=>{ const o=V.filter(x=>x.opp).length; return [a.asesor,a.cod,a.n,r0(a.tnps),estatus(a.tnps),V.length,o,V.length-o]; })],[34,10,10,8,18,15,18,16]),"Por asesor");
+  const rows=[["Asesor","Clasificación","Fecha","Hora atención","Hora respuesta","Recomendación","Categoría","Sat. asesor","Tiempo espera","Resuelto","Motivo","Tipo cliente","Pregunta","Verbalización","Tema","ID respuesta","Acción / compromiso"],
+    ...G.flatMap(({a,V})=>V.map(({r,v,opp})=>[a.asesor,opp?"Área de oportunidad":"Reconocimiento / neutral",r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),r.nps,npsCat(r.nps)||"",r.q5,r.esp,r.res===null?"":r.res?"Sí":"No",r.motivo,r.tipo,v.t,v.x.replace(/\s+/g," ").trim(),v.tema,r.id,""]))];
+  B.add(B.sheet(rows,[30,24,11,9,9,10,10,9,9,8,32,12,18,70,30,20,40]),"Verbalizaciones");
+  await saveFile(repName(G,"xlsx"),new Blob([await B.buf()]),say);
+}
+function drawVerbReport(ctx,G){
+  const W=1200, all=G.flatMap(g=>g.V), cac=cacName(G.flatMap(g=>g.a.rows)), opp=all.filter(x=>x.opp).length, MAXC=40; let y=0, drawn=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,90000);
+  headerDraw(ctx,W,G.length===1?G[0].a.asesor:`${G.length} asesores`,`Verbalizaciones de clientes · ${cac}${G.length===1&&G[0].a.cod?" · "+G[0].a.cod:""}`,periodLabel()); y=146;
+  const kw=(W-80-16*2)/3, kh=96;
+  kpiDraw(ctx,40,y,kw,kh,"Verbalizaciones",String(all.length),state.vf==="det"?"solo detractores":`de ${G.reduce((s,g)=>s+g.a.n,0)} encuestas`);
+  kpiDraw(ctx,40+kw+16,y,kw,kh,"Áreas de oportunidad",String(opp),"recomendación de 0 a 6",opp?C.bad:C.ink);
+  kpiDraw(ctx,40+2*(kw+16),y,kw,kh,"Reconocimientos",String(all.length-opp),"recomendación de 7 a 10",C.good);
+  y+=kh+24;
+  if(G.length>1){ // tabla resumen por asesor
+    const rh=40; rr(ctx,40,y,W-80,44+G.length*rh+8,12,C.card);
+    [["Asesor",60,"left"],["tNPS",700,"center"],["Verbalizaciones",880,"right"],["Oportunidad",1010,"right"],["Reconoc.",1140,"right"]].forEach(([l,x,al])=>tx(ctx,l.toUpperCase(),x,y+28,FB(600,12),C.ink3,al)); y+=44;
+    G.forEach(({a,V},i)=>{ const yy=y+i*rh, o=V.filter(x=>x.opp).length; if(i%2===0){ ctx.fillStyle=C.soft; ctx.globalAlpha=.55; ctx.fillRect(48,yy,W-96,rh); ctx.globalAlpha=1; }
+      tx(ctx,fit(ctx,a.asesor,FB(600,15),560),60,yy+26,FB(600,15),C.ink); const [c,s]=bandC(a.tnps); rr(ctx,660,yy+7,80,26,6,s); tx(ctx,fmtT(a.tnps),700,yy+26,FM(700,15),c,"center");
+      tx(ctx,V.length,880,yy+26,FM(600,15),C.ink,"right"); tx(ctx,o,1010,yy+26,FM(600,15),o?C.bad:C.ink,"right"); tx(ctx,V.length-o,1140,yy+26,FM(600,15),C.good,"right"); });
+    y+=G.length*rh+8+28;
+  }
+  if(!all.length){ rr(ctx,40,y,W-80,90,12,C.card); tx(ctx,"No hay verbalizaciones en el periodo seleccionado.",60,y+52,FB(500,18),C.ink3); y+=114; }
+  G.forEach(({a,V})=>{
+    if(!V.length||drawn>=MAXC) return;
+    if(G.length>1){ const [c,s]=bandC(a.tnps); rr(ctx,40,y,W-80,52,12,C.accSoft); tx(ctx,fit(ctx,a.asesor,FD(700,20),700),60,y+34,FD(700,20),C.ink);
+      tx(ctx,`${V.length} verbalizaci${V.length>1?"ones":"ón"} · tNPS`,W-150,y+33,FB(500,14),C.ink2,"right"); rr(ctx,W-140,y+12,80,28,6,s); tx(ctx,fmtT(a.tnps),W-100,y+32,FM(700,16),c,"center"); y+=64; }
+    let sec=null;
+    V.forEach(({r,v,opp})=>{ if(drawn>=MAXC) return; drawn++;
+      const s2=opp?"opp":"ok"; if(s2!==sec){ sec=s2; tx(ctx,opp?"Áreas de oportunidad":"Reconocimientos y comentarios neutrales",40,y+6,FD(700,18),opp?C.bad:C.good); y+=20; }
+      const lines=wrap(ctx,"“"+v.x+"”",FB(500,18),W-80-64,7), h=96+lines.length*27;
+      rr(ctx,40,y,W-80,h,12,C.card); ctx.fillStyle=opp?C.bad:(npsCat(r.nps)==="Promotor"?C.good:C.mid); ctx.fillRect(40,y+10,5,h-20);
+      tx(ctx,`${fDT(r.fecha)}${r.resp?"  ·  respondió "+fT(r.resp):""}`,64,y+30,FM(600,14),C.ink2);
+      const c=npsCat(r.nps), [cc,cs]= c==="Promotor"?[C.good,C.goodS]:c==="Detractor"?[C.bad,C.badS]:[C.warn,C.warnS];
+      const lab=`Recomendación ${fmt(r.nps)} · ${c||"—"}`; ctx.font=FB(700,13); const lw=ctx.measureText(lab).width+20; rr(ctx,W-60-lw,y+12,lw,26,13,cs); tx(ctx,lab,W-60-lw/2,y+30,FB(700,13),cc,"center");
+      lines.forEach((l,i)=>tx(ctx,l,64,y+66+i*27,FB(500,18),C.ink));
+      const m2=[G.length>1?a.asesor.split(" ").slice(0,2).join(" "):"",r.motivo,v.tema&&("Tema: "+v.tema),r.q5!==null&&("Sat. asesor "+fmt(r.q5)),r.esp!==null&&("Espera "+fmt(r.esp))].filter(Boolean).join("  ·  ");
+      tx(ctx,fit(ctx,m2,FB(500,13),W-80-64-20),64,y+h-18,FB(500,13),C.ink3); y+=h+12; });
+    y+=8; });
+  if(all.length>drawn){ tx(ctx,`+ ${all.length-drawn} verbalizaciones más en el Excel`,40,y+8,FB(500,14),C.ink3); y+=26; }
+  y+=10; tx(ctx,`Generado ${fDT(nowIso()).split(" · ")[0]} · Áreas de oportunidad: recomendación de 0 a 6 · Fuente: Qualtrics`,40,y+10,FB(500,13),C.ink3); y+=36;
+  return y;
+}
+async function imgVerbReport(G,say){
+  if(!G.length){ say("No hay verbalizaciones para generar.",true); return; }
+  const blob=await makePng(ctx=>drawVerbReport(ctx,G)); await saveFile(repName(G,"png"),blob,say);
+}
+function toast4(t,bad){ const m=$("#vrMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast4._t); toast4._t=setTimeout(()=>m.textContent="",5000); }
+
+/* Posibles aclaraciones: detractor sin verbalización con los demás rubros positivos */
+function otherRubros(r){ const all=rubrosOf(r).filter(([l])=>l!=="Recomendación del CAC"); return state.acl.mode==="asesor"? all.filter(([l])=>l==="Satisfacción con el asesor"||ATTRL.includes(l)) : all; }
+function isCandidate(r){
+  if(r.nps===null||r.v.length) return false;
+  if(!(r.nps<=6||(state.acl.pas&&r.nps<=8))) return false;
+  const vals=otherRubros(r).map(x=>x[1]).filter(v=>typeof v==="number");
+  if(!vals.length) return false;
+  if(state.acl.mode!=="asesor"&&r.res===false) return false;
+  return vals.every(v=>v>=state.acl.thr);
+}
+function minRubro(r){ const vals=otherRubros(r).map(x=>x[1]).filter(v=>typeof v==="number"); return vals.length?Math.min(...vals):null; }
+function aclGroups(rows){
+  return vChosen(rows).map(a=>{ const C2=a.rows.filter(isCandidate).sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||"")); const rest=a.rows.filter(r=>!C2.includes(r)); return {a,C:C2,after:metrics(rest)}; })
+    .filter(g=>g.C.length).sort((x,y)=>y.C.length-x.C.length||x.a.asesor.localeCompare(y.a.asesor));
+}
+const SHORT={"Satisfacción con el asesor":"Sat. asesor","Tiempo de espera para pasar con un asesor":"Espera","Tiempo total del trámite":"Tiempo trámite","Facilidad para realizar el trámite":"Facilidad",
+  "Amabilidad del asesor":"Amabilidad","Orientación y asesoría brindada":"Orientación","Nivel de conocimiento del asesor":"Conocimiento","Claridad de la información":"Claridad","Interés para resolver sus necesidades":"Interés"};
+function renderAcl(rows){
+  const G=aclGroups(rows), tot=G.reduce((s,g)=>s+g.C.length,0);
+  $("#aclSum").innerHTML = tot ? G.map(({a,C,after})=>`<div class="aclchip"><b>${esc(a.asesor)}</b><span>${C.length} caso${C.length>1?"s":""}</span><span class="num">tNPS <span class="pill ${band(a.tnps)}">${fmtT(a.tnps)}</span> → <span class="pill ${band(after.tnps)}">${fmtT(after.tnps)}</span></span></div>`).join("") : "";
+  $("#aclCount").textContent = tot ? `${tot} encuesta${tot>1?"s":""} de ${G.length} asesor${G.length>1?"es":""} cumplen el criterio${state.vAses.size?" (asesores elegidos arriba)":""}` : "";
+  if(!tot){ $("#aclList").innerHTML='<div class="empty">No hay detractores sin verbalización con los demás rubros positivos para este criterio.</div>'; return; }
+  $("#aclList").innerHTML=selbarHTML("aclList")+G.map(({a,C})=>`<div class="vgroup"><div class="vgh"><div><b>${esc(a.asesor)}</b><span>${esc(a.cod||"")}</span></div><div class="vgm"><span>${C.length} posible${C.length>1?"s":""} aclaraci${C.length>1?"ones":"ón"}</span></div></div>`+
+    C.map(r=>{ const k=r.id+"|nv", c=npsCat(r.nps);
+      return `<article class="vcard acl${state.vsel.has(k)?" picked":""}">
+        <label class="vpick"><input type="checkbox" data-vk="${esc(k)}"${state.vsel.has(k)?" checked":""}> Seleccionar para aclaración</label>
+        <div class="vtop"><span class="when">Atención ${fDT(r.fecha)}${r.resp?` · respondió ${fT(r.resp)}`:""} · ID ${esc(r.id)}</span><span class="chip ${catCls(c)}">Recomendación ${fmt(r.nps)} · ${c}</span></div>
+        <div class="nov">Sin verbalización · ${esc(r.motivo||"Sin motivo")}${r.tipo?" · "+esc(r.tipo):""}</div>
+        <div class="rgrid">${otherRubros(r).filter(x=>typeof x[1]==="number").map(([l,v])=>`<span class="rg"><span>${esc(SHORT[l]||l)}</span><b class="${v>=9?"good":v>=7?"warn":"bad"}">${fmt(v)}</b></span>`).join("")}</div>
+      </article>`; }).join("")+`</div>`).join("");
+}
+async function excelAclList(){
+  const G=aclGroups(filtered()); if(!G.length){ toast5("No hay casos para este criterio.",true); return; }
+  const B=makeBook(), labels=[]; G.forEach(g=>g.C.forEach(r=>otherRubros(r).forEach(([l])=>{ if(!labels.includes(l)) labels.push(l); }))); labels.forEach(l=>SCOREH.add(l));
+  B.add(B.sheet([["Posibles aclaraciones · detractores sin verbalización"],[],["CAC",cacName(G.flatMap(g=>g.a.rows))],["Periodo",periodLabel()],
+    ["Criterio",`Recomendación ${state.acl.pas?"0 a 8":"0 a 6"}, sin verbalización y ${state.acl.mode==="asesor"?"rubros del asesor":"todos los demás rubros"} ≥ ${state.acl.thr}`],[],
+    ["Indicador","Valor"],["Encuestas detectadas",G.reduce((s,g)=>s+g.C.length,0)],["Asesores",G.length]],[34,70]),"Resumen");
+  B.add(B.sheet([["Asesor","Clave","Encuestas","tNPS actual","Posibles aclaraciones","tNPS si se aclaran"],...G.map(({a,C,after})=>[a.asesor,a.cod,a.n,r0(a.tnps),C.length,r0(after.tnps)])],[34,10,10,12,18,16]),"Por asesor");
+  B.add(B.sheet([["Asesor","Clave","ID respuesta","Fecha","Hora atención","Hora respuesta","Recomendación","Categoría","Motivo","Tipo cliente","Trámite resuelto","Rubro más bajo",...labels],
+    ...G.flatMap(({a,C})=>C.map(r=>{ const m=new Map(otherRubros(r)); return [a.asesor,a.cod,r.id,r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),r.nps,npsCat(r.nps),r.motivo,r.tipo,r.rt||(r.res===null?"":r.res?"Sí":"No"),minRubro(r),...labels.map(l=>m.has(l)?m.get(l):null)]; }))],
+    [30,10,20,11,9,9,12,11,30,12,30,12,...labels.map(()=>14)]),"Casos");
+  await saveFile(`Posibles_aclaraciones_${periodSlug()}.xlsx`,new Blob([await B.buf()]),toast5);
+}
+function toast5(t,bad){ const m=$("#aclMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast5._t); toast5._t=setTimeout(()=>m.textContent="",5000); }
+
+/* ---------- Mi equipo: fichas por encuesta ---------- */
+function loadTeam(){ try{ const v=JSON.parse(localStorage.getItem("verbalizaciones-mi-equipo")||"[]"); return new Set(Array.isArray(v)?v:[]); }catch(e){ return new Set(); } }
+function saveTeam(){ try{ localStorage.setItem("verbalizaciones-mi-equipo",JSON.stringify([...state.team])); }catch(e){} }
+const ynTxt=v=>v===null||v===undefined?"":v?"Sí":"No";
+function fichaRows(r){
+  const v=r.v.map(x=>x.x.replace(/\s+/g," ").trim()).join(" | ");
+  return [["Hora atención",fT(r.fecha),"text"],["Recomendación (0-10)",r.nps,"score"],["Categoría",npsCat(r.nps)||"","cat"],
+    ["Sat. asesor",r.q5,"score"],["Tiempo espera",r.esp,"score"],["Tiempo trámite",r.tra,"score"],["Facilidad",r.fac,"score"],
+    ...ATTR.map((l,i)=>[l,(r.q10||[])[i]??null,"score"]),
+    ["Resuelto",ynTxt(r.res),"text"],["Ofrecimiento",r.of===null?"":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""),"text"],
+    ["Motivo",r.motivo,"text"],["Tipo cliente",r.tipo,"text"],["Verbalización",v||"Sin verbalización","verb"]];
+}
+function teamNames(){ const s=new Set(DATA.map(r=>r.asesor)); state.team.forEach(n=>s.add(n)); return [...s].sort((a,b)=>a.localeCompare(b)); }
+function teamBase(rows){ return rows.filter(r=>state.team.has(r.asesor)&&(!state.tfocus||r.asesor===state.tfocus)); }
+function teamFilter(rs){ return state.tv==="verb"?rs.filter(r=>r.v.length): state.tv==="det"?rs.filter(r=>r.nps!==null&&r.nps<=6): rs; }
+function teamGroups(rows){
+  const base=teamBase(rows), names=[...state.team].filter(n=>!state.tfocus||n===state.tfocus).sort((a,b)=>a.localeCompare(b));
+  return names.map(n=>{ const rs=base.filter(r=>r.asesor===n); const m=metrics(rs);
+    return {asesor:n, cod:[...new Set(rs.map(r=>r.cod).filter(Boolean))].join(", "), rows:rs, ...m, pa:rs.filter(isCandidate).length,
+      F:teamFilter(rs).slice().sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||""))}; });
+}
+function fichaHTML(r){
+  const k=r.v.length?r.id+"|0":r.id+"|nv";
+  return `<article class="ficha${state.vsel.has(k)?" picked":""}"><div class="fh"><span>${fDT(r.fecha).split(" · ")[0]}</span><span class="num">ID ${esc(r.id)}</span></div>
+    <table><tbody>${fichaRows(r).map(([l,v,kind])=>{ let cls="", val=v;
+      if(kind==="score"){ cls=typeof v==="number"?(v>=9?"good":v>=7?"warn":"bad"):""; val=typeof v==="number"?fmt(v):""; }
+      if(kind==="cat") cls=v==="Promotor"?"good":v==="Pasivo"?"warn":v==="Detractor"?"bad":"";
+      return `<tr><th>${esc(l)}</th><td class="${kind} ${cls}">${esc(val??"")}</td></tr>`; }).join("")}</tbody></table>
+    <label class="vpick"><input type="checkbox" data-vk="${esc(k)}"${state.vsel.has(k)?" checked":""}> Seleccionar para aclaración</label></article>`;
+}
+function renderTeam(rows){
+  const names=teamNames(), counts=new Map(); DATA.forEach(r=>counts.set(r.asesor,(counts.get(r.asesor)||0)+r.v.length));
+  if(state.tfocus&&!state.team.has(state.tfocus)) state.tfocus="";
+  $("#teamChips").innerHTML=names.map(n=>`<button type="button" class="achip${DATA.some(r=>r.asesor===n)?"":" dim"}" data-tm="${esc(n)}" aria-pressed="${state.team.has(n)}"><span class="ck" aria-hidden="true">${state.team.has(n)?"✓":""}</span>${esc(n)} <b class="cnt">${counts.get(n)||0}</b></button>`).join("")||'<span class="empty" style="padding:0">Sube un archivo para ver a los asesores.</span>';
+  const tf=$("#teamFocus"); tf.innerHTML='<option value="">Todo el equipo</option>'+[...state.team].sort().map(n=>`<option value="${esc(n)}"${n===state.tfocus?" selected":""}>${esc(n)}</option>`).join("");
+  if(!state.team.size){ $("#teamInfo").textContent="Aún no has marcado a tu equipo"; $("#teamSum").innerHTML=""; $("#teamList").innerHTML='<div class="empty">Marca arriba a los integrantes de tu equipo. Se guardan en este navegador para la próxima vez.</div>'; return; }
+  const G=teamGroups(rows), all=teamBase(rows), tm=metrics(all), nf=G.reduce((s,g)=>s+g.F.length,0);
+  $("#teamInfo").textContent=`${state.team.size} integrante${state.team.size>1?"s":""} · ${all.length} encuestas · ${nf} ficha${nf!==1?"s":""} a revisar`;
+  $("#teamSum").innerHTML=`<div class="tbl-wrap"><table class="sub tsum"><thead><tr><th>Asesor</th><th>Encuestas</th><th>tNPS</th><th>P / Pa / D</th><th>Verbalizaciones</th><th>Posibles aclaraciones</th></tr></thead><tbody>${
+    G.map(g=>`<tr><td><b>${esc(g.asesor)}</b></td><td class="num">${g.n}</td><td><span class="pill ${band(g.tnps)}">${fmtT(g.tnps)}</span></td><td class="num">${g.P} / ${g.N} / ${g.D}</td><td class="num">${g.vc}</td><td>${g.pa?`<span class="chip warn">${g.pa}</span>`:"0"}</td></tr>`).join("")}
+    ${G.length>1?`<tr class="tot"><td><b>Total equipo</b></td><td class="num">${tm.n}</td><td><span class="pill ${band(tm.tnps)}">${fmtT(tm.tnps)}</span></td><td class="num">${tm.P} / ${tm.N} / ${tm.D}</td><td class="num">${tm.vc}</td><td>${G.reduce((s,g)=>s+g.pa,0)}</td></tr>`:""}</tbody></table></div>`;
+  if(!nf){ $("#teamList").innerHTML='<div class="empty">No hay encuestas con este filtro para tu equipo en el periodo.</div>'; return; }
+  let left=state.teamN, html=selbarHTML("teamList");
+  for(const g of G){ if(!g.F.length||left<=0) continue; const show=g.F.slice(0,left); left-=show.length;
+    html+=`<div class="vgroup"><div class="vgh"><div><b>${esc(g.asesor)}</b><span>${esc(g.cod)}</span></div><div class="vgm"><span class="pill ${band(g.tnps)}">${fmtT(g.tnps)}</span><span>${g.F.length} ficha${g.F.length>1?"s":""} · ${g.n} encuestas</span></div></div><div class="fgrid">${show.map(fichaHTML).join("")}</div></div>`; }
+  if(nf>state.teamN) html+=`<button type="button" class="btn more" id="teamMore">Ver más (${nf-state.teamN} restantes)</button>`;
+  $("#teamList").innerHTML=html;
+}
+function toast6(t,bad){ const m=$("#teamMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast6._t); toast6._t=setTimeout(()=>m.textContent="",5000); }
+const tvLabel=()=>state.tv==="verb"?"Con verbalización":state.tv==="det"?"Solo detractores":"Todas las encuestas";
+function teamFile(ext){ return `Mi_equipo_${state.tfocus?slug(state.tfocus)+"_":""}${periodSlug()}.${ext}`; }
+async function excelTeam(){
+  if(!state.team.size){ toast6("Marca primero a tu equipo.",true); return; }
+  const G=teamGroups(filtered()), all=teamBase(filtered()), tm=metrics(all);
+  if(!all.length){ toast6("Tu equipo no tiene encuestas en el periodo.",true); return; }
+  const sumAoa=[["Asesor","Clave","Encuestas","tNPS","Estatus","Promotores","Pasivos","Detractores","Sat. asesor","Tiempo espera","Verbalizaciones","Posibles aclaraciones"],
+    ...G.map(g=>[g.asesor,g.cod,g.n,r0(g.tnps),estatus(g.tnps),g.P,g.N,g.D,r1(g.q5),r1(g.esp),g.vc,g.pa]),
+    ...(G.length>1?[["Total equipo","",tm.n,r0(tm.tnps),estatus(tm.tnps),tm.P,tm.N,tm.D,r1(tm.q5),r1(tm.esp),tm.vc,G.reduce((s,g)=>s+g.pa,0)]]:[])];
+  const sumW=[34,10,10,8,18,11,9,11,11,12,15,20];
+  const flat=[["Asesor","Fecha",...fichaRows(all[0]).map(x=>x[0]),"ID respuesta"],...G.flatMap(g=>g.F.map(r=>[g.asesor,r.fecha.slice(0,10),...fichaRows(r).map(x=>x[1]===""?null:x[1]),r.id]))];
+  const flatW=[30,11,9,12,11,10,10,10,10,12,12,12,12,12,9,14,30,12,70,20];
+  if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(sumAoa,sumW),"Equipo"); B.add(B.sheet(flat,flatW),"Fichas"); await saveFile(teamFile("xlsx"),new Blob([await B.buf()]),toast6); return; }
+  const wb=new ExcelJS.Workbook(); wb.creator="Verbalizaciones"; wb.created=new Date();
+  // Resumen del equipo
+  const ws0=wb.addWorksheet("Equipo",{views:[{showGridLines:false}]});
+  ws0.columns=sumW.map(w=>({width:w}));
+  const t0=ws0.addRow([`Mi equipo · ${periodLabel()}`]); ws0.mergeCells(1,1,1,sumW.length); t0.height=32; t0.getCell(1).fill=xFill(XC.head); t0.getCell(1).font={bold:true,size:16,color:{argb:XC.headF}}; t0.getCell(1).alignment={vertical:"middle",indent:1};
+  const t1=ws0.addRow([`${cacName(all)} · Filtro de fichas: ${tvLabel()} · Meta tNPS ${meta()}`]); ws0.mergeCells(2,1,2,sumW.length); t1.getCell(1).font={italic:true,color:{argb:XC.secF}}; t1.getCell(1).fill=xFill(XC.sec);
+  ws0.addRow([]);
+  const hr=ws0.addRow(sumAoa[0]); hr.height=30; hr.eachCell(c=>{ c.fill=xFill(XC.head); c.font={bold:true,color:{argb:XC.headF}}; c.alignment={horizontal:"center",vertical:"middle",wrapText:true}; c.border=xBorder; });
+  sumAoa.slice(1).forEach((r,i)=>{ const row=ws0.addRow(r); const tot=r[0]==="Total equipo"; row.height=20;
+    row.eachCell({includeEmpty:true},(c,col)=>{ c.border=xBorder; c.alignment={vertical:"middle",horizontal:col<=2?"left":"center",indent:col<=2?1:0}; if(i%2===1) c.fill=xFill(XC.zebra); if(tot){ c.fill=xFill(XC.label); c.font={bold:true}; } if(typeof c.value==="number"&&!Number.isInteger(c.value)) c.numFmt="0.0"; });
+    xPaint(row.getCell(4),palTnps(r[3])); xPaint(row.getCell(5),palText(r[4])); xPaint(row.getCell(9),palScore(r[8])); xPaint(row.getCell(10),palScore(r[9]));
+    if(r[11]>0) xPaint(row.getCell(12),[XC.warn,XC.warnF]); });
+  // Una hoja por asesor con fichas (3 por fila)
+  const used=new Set(["Equipo","Fichas"]);
+  const sheetName=n=>{ let b=n.replace(/[\\\/?*\[\]:]/g," ").replace(/\s+/g," ").trim().slice(0,31)||"Asesor", s=b, i=2; while(used.has(s)){ s=b.slice(0,28)+" "+i++; } used.add(s); return s; };
+  const PER=3, LW=26, VW=36;
+  G.forEach(g=>{
+    const ws=wb.addWorksheet(sheetName(g.asesor),{views:[{showGridLines:false}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    const cols=[{width:2}]; for(let k=0;k<PER;k++){ cols.push({width:LW},{width:VW}); if(k<PER-1) cols.push({width:3}); } ws.columns=cols;
+    const lastCol=cols.length;
+    const h1=ws.getRow(1); h1.getCell(2).value=g.asesor; ws.mergeCells(1,2,1,lastCol); h1.height=30; h1.getCell(2).fill=xFill(XC.head); h1.getCell(2).font={bold:true,size:15,color:{argb:XC.headF}}; h1.getCell(2).alignment={vertical:"middle",indent:1};
+    const h2=ws.getRow(2); h2.getCell(2).value=`${g.cod?"Clave "+g.cod+" · ":""}tNPS ${fmtT(g.tnps)} · ${g.n} encuestas (${g.P} P / ${g.N} Pa / ${g.D} D) · ${g.vc} verbalizaciones · ${periodLabel()} · ${tvLabel()}`;
+    ws.mergeCells(2,2,2,lastCol); h2.getCell(2).fill=xFill(XC.sec); h2.getCell(2).font={bold:true,color:{argb:XC.secF}}; h2.getCell(2).alignment={vertical:"middle",indent:1}; h2.height=20;
+    const b=palTnps(g.tnps);
+    if(!g.F.length){ const r=ws.getRow(4); r.getCell(2).value="Sin encuestas con este filtro en el periodo."; r.getCell(2).font={italic:true,color:{argb:XC.grayF}}; return; }
+    let top=4;
+    for(let i=0;i<g.F.length;i+=PER){
+      const band3=g.F.slice(i,i+PER), nrows=fichaRows(band3[0]).length;
+      band3.forEach((r,k)=>{
+        const lc=2+k*3, vc=lc+1, rows=fichaRows(r);
+        const hc=ws.getRow(top).getCell(lc); ws.mergeCells(top,lc,top,vc);
+        hc.value=`${fDT(r.fecha).split(" · ")[0]}   ·   ID ${r.id}`; hc.fill=xFill(XC.dark); hc.font={bold:true,color:{argb:XC.headF}}; hc.alignment={horizontal:"center",vertical:"middle"};
+        rows.forEach(([l,v,kind],j)=>{
+          const row=ws.getRow(top+1+j), a=row.getCell(lc), c=row.getCell(vc);
+          a.value=l; a.fill=xFill(XC.head); a.font={bold:true,color:{argb:XC.headF}}; a.alignment={horizontal:"center",vertical:"middle",wrapText:true}; a.border={top:{style:"thin",color:{argb:"FFFFFFFF"}},bottom:{style:"thin",color:{argb:"FFFFFFFF"}}};
+          c.value=(v===""||v===null||v===undefined)?null:v; c.border=xBorder;
+          if(kind==="score"){ c.alignment={horizontal:"center",vertical:"middle"}; const p=palScore(v); if(p){ c.fill=xFill(p[0]); c.font={bold:true,size:12,color:{argb:p[1]}}; } }
+          else if(kind==="cat"){ c.alignment={horizontal:"center",vertical:"middle"}; xPaint(c,palText(v)); }
+          else if(kind==="verb"){ c.alignment={vertical:"top",wrapText:true}; c.font={italic:!r.v.length,color:{argb:r.v.length?XC.dark:XC.grayF}}; if(r.v.length&&r.nps!==null&&r.nps<=6) c.fill=xFill(XC.bad); }
+          else { c.alignment={vertical:"middle",wrapText:true}; if(l==="Resuelto"&&v==="No") xPaint(c,[XC.bad,XC.badF]); }
+        });
+      });
+      for(let j=0;j<=nrows;j++){ const row=ws.getRow(top+j); if(j===0){ row.height=20; continue; }
+        const isVerb=j===nrows; let h=20;
+        band3.forEach(r=>{ const v=fichaRows(r)[j-1][1]; const len=String(v??"").length; const per=isVerb?36:40; h=Math.max(h,Math.min(isVerb?260:48,Math.ceil(len/per)*15+6)); });
+        row.height=h; }
+      top+=nrows+3;
+    }
+  });
+  xTable(wb,"Fichas",flat,flatW);
+  await saveFile(teamFile("xlsx"),new Blob([await wb.xlsx.writeBuffer()]),toast6);
+}
+function drawTeam(ctx,rows){
+  const W=1200, G=teamGroups(rows), all=teamBase(rows), tm=metrics(all), MAXF=30; let y=0, drawn=0;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,90000);
+  headerDraw(ctx,W,state.tfocus?state.tfocus:"Mi equipo",`Verbalizaciones · ${cacName(all)} · ${tvLabel()}`,periodLabel()); y=146;
+  // resumen
+  const rh=40; rr(ctx,40,y,W-80,44+(G.length+(G.length>1?1:0))*rh+8,12,C.card);
+  [["Asesor",60,"left"],["Encuestas",620,"right"],["tNPS",720,"center"],["P / Pa / D",860,"center"],["Verbal.",990,"right"],["Aclarac.",1130,"right"]].forEach(([l,x,al])=>tx(ctx,l.toUpperCase(),x,y+28,FB(600,12),C.ink3,al)); y+=44;
+  const line=(name,m,pa,i,bold)=>{ const yy=y+i*rh; if(i%2===0||bold){ ctx.fillStyle=bold?C.accSoft:C.soft; ctx.globalAlpha=bold?1:.55; ctx.fillRect(48,yy,W-96,rh); ctx.globalAlpha=1; }
+    tx(ctx,fit(ctx,name,FB(bold?700:600,15),520),60,yy+26,FB(bold?700:600,15),C.ink); tx(ctx,m.n,620,yy+26,FM(600,15),C.ink,"right");
+    const [c,s]=bandC(m.tnps); rr(ctx,680,yy+7,80,26,6,s); tx(ctx,fmtT(m.tnps),720,yy+26,FM(700,15),c,"center");
+    tx(ctx,`${m.P} / ${m.N} / ${m.D}`,860,yy+26,FM(500,14),C.ink2,"center"); tx(ctx,m.vc,990,yy+26,FM(600,15),C.ink,"right"); tx(ctx,pa,1130,yy+26,FM(600,15),pa?C.warn:C.ink,"right"); };
+  G.forEach((g,i)=>line(g.asesor,g,g.pa,i,false)); if(G.length>1) line("Total equipo",tm,G.reduce((s,g)=>s+g.pa,0),G.length,true);
+  y+=(G.length+(G.length>1?1:0))*rh+8+28;
+  const FW=(W-80-24)/2, LWp=210;
+  const fichaH=r=>{ const rows=fichaRows(r); let h=40; rows.forEach(([l,v,kind])=>{ h+= kind==="verb"? Math.max(34,wrap(ctx,String(v),FB(500,15),FW-LWp-24,8).length*21+14) : (kind==="text"&&String(v||"").length>30?48:30); }); return h; };
+  const drawFicha=(r,x,y0)=>{ const rows=fichaRows(r), h=fichaH(r);
+    rr(ctx,x,y0,FW,h,10,C.card); ctx.fillStyle=C.ink; rr(ctx,x,y0,FW,32,10,"#1c2636"); ctx.fillRect(x,y0+20,FW,12);
+    tx(ctx,fDT(r.fecha).split(" · ")[0],x+14,y0+22,FB(700,14),"#ffffff"); tx(ctx,"ID "+r.id,x+FW-14,y0+22,FM(500,12),"rgba(255,255,255,.8)","right");
+    let yy=y0+32;
+    rows.forEach(([l,v,kind])=>{ const lines= kind==="verb"? wrap(ctx,String(v),FB(500,15),FW-LWp-24,8) : (kind==="text"&&String(v||"").length>30? wrap(ctx,String(v),FB(500,14),FW-LWp-24,2):[String(v??"")]);
+      const rh2= kind==="verb"? Math.max(34,lines.length*21+14) : (lines.length>1?48:30);
+      ctx.fillStyle=C.acc; ctx.fillRect(x,yy,LWp,rh2); ctx.fillStyle="#ffffff"; ctx.fillRect(x,yy+rh2-1,LWp,1);
+      tx(ctx,l,x+LWp/2,yy+(kind==="verb"?rh2/2+5:20),FB(700,13),"#ffffff","center");
+      ctx.fillStyle=C.line; ctx.fillRect(x+LWp,yy+rh2-1,FW-LWp,1);
+      if(kind==="score"||kind==="cat"){ const p= kind==="score"? (typeof v==="number"?scoreC(v):null) : (v==="Promotor"?[C.good,C.goodS]:v==="Pasivo"?[C.warn,C.warnS]:v==="Detractor"?[C.bad,C.badS]:null);
+        if(p){ ctx.fillStyle=p[1]; ctx.fillRect(x+LWp,yy,FW-LWp,rh2-1); tx(ctx,kind==="score"?fmt(v):v,x+LWp+(FW-LWp)/2,yy+20,FM(700,15),p[0],"center"); } }
+      else { const col= kind==="verb"&&!r.v.length?C.ink3:C.ink; if(kind==="verb"&&r.v.length&&r.nps!==null&&r.nps<=6){ ctx.fillStyle=C.badS; ctx.fillRect(x+LWp,yy,FW-LWp,rh2-1); }
+        lines.forEach((ln,i)=>tx(ctx,ln,x+LWp+12,yy+(kind==="verb"?22:20)+i*(kind==="verb"?21:18),kind==="verb"?FB(500,15):FB(500,14),col)); }
+      yy+=rh2; });
+    return h; };
+  if(!G.some(g=>g.F.length)){ rr(ctx,40,y,W-80,80,12,C.card); tx(ctx,"Tu equipo no tiene encuestas con este filtro en el periodo.",60,y+48,FB(500,17),C.ink3); y+=104; }
+  G.forEach(g=>{ if(!g.F.length||drawn>=MAXF) return;
+    const [c,s]=bandC(g.tnps); rr(ctx,40,y,W-80,52,12,C.accSoft); tx(ctx,fit(ctx,g.asesor,FD(700,20),700),60,y+34,FD(700,20),C.ink);
+    tx(ctx,`${g.F.length} ficha${g.F.length>1?"s":""} · tNPS`,W-150,y+33,FB(500,14),C.ink2,"right"); rr(ctx,W-140,y+12,80,28,6,s); tx(ctx,fmtT(g.tnps),W-100,y+32,FM(700,16),c,"center"); y+=66;
+    const list=g.F.slice(0,MAXF-drawn); drawn+=list.length;
+    for(let i=0;i<list.length;i+=2){ const h1=drawFicha(list[i],40,y), h2=list[i+1]?drawFicha(list[i+1],40+FW+24,y):0; y+=Math.max(h1,h2)+20; }
+    y+=6; });
+  const tot=G.reduce((s,g)=>s+g.F.length,0);
+  if(tot>drawn){ tx(ctx,`+ ${tot-drawn} fichas más en el Excel`,40,y+8,FB(500,14),C.ink3); y+=26; }
+  y+=10; tx(ctx,`Generado ${fDT(nowIso()).split(" · ")[0]} · Escala 0 a 10 · Verde 9–10 · Amarillo 7–8 · Rojo 0–6 · Fuente: Qualtrics`,40,y+10,FB(500,13),C.ink3); y+=36;
+  return y;
+}
+async function imgTeam(){
+  if(!state.team.size){ toast6("Marca primero a tu equipo.",true); return; }
+  const rows=filtered(); if(!teamBase(rows).length){ toast6("Tu equipo no tiene encuestas en el periodo.",true); return; }
+  const blob=await makePng(ctx=>drawTeam(ctx,rows)); await saveFile(teamFile("png"),blob,toast6);
+}
+
+function correoTexto(){
+  const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a) return "";
+  const nom=a.asesor.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()), pc=v=>v===null?"—":Math.round(v)+"%";
+  const V=[]; a.rows.slice().sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||"")).forEach(r=>r.v.forEach(v=>V.push(`- ${fDT(r.fecha)} (recomendación ${fmt(r.nps)}): "${v.x.replace(/\s+/g," ").trim()}"`)));
+  return `Hola ${nom}:
+
+Te comparto tus resultados de encuestas del periodo ${periodLabel()}.
+
+- tNPS: ${fmtT(a.tnps)} (meta ${meta()}) · ${estatus(a.tnps)}
+- Encuestas: ${a.n} (${a.P} promotores, ${a.N} pasivos, ${a.D} detractores)
+- Satisfacción con el asesor: ${fmt(a.q5,1)} de 10
+- Tiempo de espera: ${fmt(a.esp,1)} de 10
+- Resolución: ${pc(a.res)} · Ofrecimiento: ${pc(a.of)}
+
+Verbalizaciones de tus clientes:
+${V.length?V.join("\n"):"- Sin verbalizaciones en el periodo."}
+
+Saludos.`;
+}
+async function copiarCorreo(){
+  const t=correoTexto(); if(!t){ toast2("Selecciona un asesor.",true); return; }
+  try{ await navigator.clipboard.writeText(t); toast2("Texto copiado. Pégalo en tu correo."); }
+  catch(e){ const ta=$("#correoTxt"); ta.hidden=false; ta.value=t; ta.focus(); ta.select(); toast2("Selecciona el texto de abajo y cópialo.",false); }
+}
+
+/* ---------- Events ---------- */
+$("#pick").onclick=()=>$("#file").click();
+$("#vchips").addEventListener("click",e=>{ const b=e.target.closest("[data-va]"); if(!b) return; const n=b.dataset.va;
+  if(!n) state.vAses.clear(); else state.vAses.has(n)?state.vAses.delete(n):state.vAses.add(n); state.feedN=30; render(); });
+$("#teamChips").addEventListener("click",e=>{ const b=e.target.closest("[data-tm]"); if(!b) return; const n=b.dataset.tm; state.team.has(n)?state.team.delete(n):state.team.add(n); saveTeam(); state.teamN=24; render(); });
+$("#teamClear").onclick=()=>{ state.team.clear(); state.tfocus=""; saveTeam(); render(); };
+$("#teamFocus").addEventListener("change",e=>{ state.tfocus=e.target.value; state.teamN=24; render(); });
+document.querySelectorAll("[data-tv]").forEach(b=>b.addEventListener("click",()=>{ state.tv=b.dataset.tv; document.querySelectorAll("[data-tv]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); state.teamN=24; render(); }));
+$("#teamList").addEventListener("click",e=>{ if(e.target.id==="teamMore"){ state.teamN+=24; render(); } });
+$("#xTeam").onclick=excelTeam; $("#iTeam").onclick=imgTeam;
+$("#vxRep").onclick=()=>excelVerbReport(reportGroups(),toast4); $("#viRep").onclick=()=>imgVerbReport(reportGroups(),toast4);
+["aThr","aMode","aPas"].forEach(id=>$("#"+id).addEventListener("change",()=>{ state.acl={thr:Number($("#aThr").value),mode:$("#aMode").value,pas:$("#aPas").checked}; render(); }));
+$("#xAcl").onclick=excelAclList;
+$("#xGen").onclick=excelGeneral; $("#iGen").onclick=imgGeneral; $("#xAse").onclick=excelAsesor; $("#iAse").onclick=imgAsesor; $("#cAse").onclick=copiarCorreo; $("#xVer").onclick=excelVerbAsesor; $("#iVer").onclick=imgVerbAsesor;
+$("#file").onchange=e=>{ loadFiles([...e.target.files]); e.target.value=""; };
+$("#clear").onclick=()=>{ state.sel=""; DATA=[]; SOURCE=""; $("#msg").textContent=""; fillPer(); resetDates(); fillSelects(); render(); };
+const drop=$("#drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>loadFiles([...e.dataTransfer.files]));
+["fTipo","fMotivo","fBuscar","fMeta"].forEach(id=>$("#"+id).addEventListener("input",()=>{state.feedN=30; render();}));
+["fDesde","fHasta"].forEach(id=>$("#"+id).addEventListener("input",()=>{ const p=$("#fPer"); const a=$("#fDesde").value,b=$("#fHasta").value;
+  const m=a.slice(0,7); p.value=(a===m+"-01"&&b===lastDay(m)&&[...p.options].some(o=>o.value===m))?m:"custom"; state.feedN=30; render(); }));
+$("#fPer").addEventListener("change",()=>{ applyPer(); state.feedN=30; render(); });
+document.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ state.g=b.dataset.g; document.querySelectorAll("[data-g]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); render(); }));
+$("#feed").addEventListener("click",e=>{ if(e.target.id==="feedMore"){ state.feedN+=30; render(); } });
+$("#abody").addEventListener("click",e=>{ if(e.target.closest("button")?.id==="encMore"){ state.encN+=50; render(); } });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b) return; const act=b.dataset.act;
+  if(act==="all"){ const box=document.getElementById(b.dataset.scope); box.querySelectorAll("[data-vk]").forEach(i=>state.vsel.add(i.dataset.vk)); updSelBar(); }
+  else if(act==="none"){ state.vsel.clear(); updSelBar(); }
+  else if(act==="img") imgAclaracion();
+  else if(act==="xls") excelAclaracion(); });
+document.addEventListener("change",e=>{ const k=e.target.dataset&&e.target.dataset.vk; if(!k) return; e.target.checked?state.vsel.add(k):state.vsel.delete(k); updSelBar(); });
+document.querySelectorAll("#tbl thead th").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.k; if(state.sort===k) state.dir*=-1; else {state.sort=k; state.dir=k==="asesor"?1:-1;} render(); }));
+function toggle(tr){ state.sel=tr.dataset.a; state.encN=50; render(); document.getElementById("asesorSec").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"}); }
+$("#tbody").addEventListener("click",e=>{ const tr=e.target.closest("tr.row"); if(tr) toggle(tr); });
+$("#tbody").addEventListener("keydown",e=>{ const tr=e.target.closest("tr.row"); if(tr&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); toggle(tr); } });
+$("#fAsesor").addEventListener("change",e=>{state.sel=e.target.value; state.encN=50; render();});
+$("#achips").addEventListener("click",e=>{const b=e.target.closest("[data-sel]"); if(b){state.sel=b.dataset.sel; state.encN=50; render();}});
+document.querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>{ state.vf=b.dataset.vf; document.querySelectorAll("[data-vf]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); render(); }));
+try{ const m=localStorage.getItem("tnps-meta"); if(m) $("#fMeta").value=m; }catch(e){}
+$("#fMeta").addEventListener("change",()=>{ try{ localStorage.setItem("tnps-meta",$("#fMeta").value); }catch(e){} });
+fillPer(); resetDates(); fillSelects(); render();
+</script>
+
+</body>
+</html>
