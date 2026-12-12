@@ -197,7 +197,7 @@ tr.sel td{background:var(--accent-soft)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .ficha{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);display:grid;align-content:start}
 .ficha.picked{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.ficha .fh{display:flex;justify-content:space-between;gap:8px;background:var(--ink);color:var(--surface);padding:7px 10px;font-weight:700;font-size:.85rem}
+.ficha .fh{display:grid;gap:2px;background:var(--ink);color:var(--surface);padding:8px 10px;font-weight:700;font-size:.9rem}
 .ficha .fh .num{font-weight:400;font-size:.75rem;opacity:.85}
 .ficha table{width:100%;min-width:0;border-collapse:collapse}
 .ficha th{background:var(--accent);color:#fff;text-transform:none;letter-spacing:0;font:600 .8rem var(--f-body);text-align:center;padding:6px 8px;width:46%;border-bottom:1px solid rgba(255,255,255,.35);cursor:default;white-space:normal}
@@ -1289,9 +1289,11 @@ function renderTeamDlg(){
   $("#tCount").textContent=`${nIn} asesor${nIn!==1?"es":""} con encuestas${TD.m.length>nIn?` · ${extra.length||TD.m.length-nIn} sin encuestas`:""}`;
 }
 const ynTxt=v=>v===null||v===undefined?"":v?"Sí":"No";
+const fDate=iso=>{ if(!iso) return "—"; const [y,m,d]=iso.slice(0,10).split("-"); return `${Number(d)} ${MES[Number(m)-1]} ${y}`; };
+const fichaHead=r=>[r.cod?"Clave "+r.cod:"",r.pv?"CAC "+r.pv:"","ID "+(r.id||"—")].filter(Boolean).join(" · ");
 function fichaRows(r){
   const v=r.v.map(x=>x.x.replace(/\s+/g," ").trim()).join(" | ");
-  return [["Hora atención",fT(r.fecha),"text"],["Recomendación (0-10)",r.nps,"score"],["Categoría",npsCat(r.nps)||"","cat"],
+  return [["Fecha de atención",fDate(r.fecha),"text"],["Hora de atención",fT(r.fecha)||"—","text"],["Hora de respuesta",fT(r.resp)||"—","text"],["Recomendación (0-10)",r.nps,"score"],["Categoría",npsCat(r.nps)||"","cat"],
     ["Sat. asesor",r.q5,"score"],["Tiempo espera",r.esp,"score"],["Tiempo trámite",r.tra,"score"],["Facilidad",r.fac,"score"],
     ...ATTR.map((l,i)=>[l,(r.q10||[])[i]??null,"score"]),
     ["Resuelto",ynTxt(r.res),"text"],["Ofrecimiento",r.of===null?"":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""),"text"],
@@ -1312,7 +1314,7 @@ function teamGroups(rows){
 }
 function fichaHTML(r){
   const k=r.v.length?r.id+"|0":r.id+"|nv";
-  return `<article class="ficha${state.vsel.has(k)?" picked":""}"><div class="fh"><span>${fDT(r.fecha).split(" · ")[0]}</span><span class="num">ID ${esc(r.id)}</span></div>
+  return `<article class="ficha${state.vsel.has(k)?" picked":""}"><div class="fh"><span>${esc(r.asesor)}</span><span class="num">${esc(fichaHead(r))}</span></div>
     <table><tbody>${fichaRows(r).map(([l,v,kind])=>{ let cls="", val=v;
       if(kind==="score"){ cls=typeof v==="number"?(v>=9?"good":v>=7?"warn":"bad"):""; val=typeof v==="number"?fmt(v):""; }
       if(kind==="cat") cls=v==="Promotor"?"good":v==="Pasivo"?"warn":v==="Detractor"?"bad":"";
@@ -1348,8 +1350,8 @@ async function excelTeam(){
     ...G.map(g=>[g.asesor,g.cod,g.n,r0(g.tnps),estatus(g.tnps),g.P,g.N,g.D,r1(g.q5),r1(g.esp),g.vc,g.pa]),
     ...(G.length>1?[["Total equipo","",tm.n,r0(tm.tnps),estatus(tm.tnps),tm.P,tm.N,tm.D,r1(tm.q5),r1(tm.esp),tm.vc,G.reduce((s,g)=>s+g.pa,0)]]:[])];
   const sumW=[34,10,10,8,18,11,9,11,11,12,15,20];
-  const flat=[["Asesor","Fecha",...fichaRows(all[0]).map(x=>x[0]),"ID respuesta"],...G.flatMap(g=>g.F.map(r=>[g.asesor,r.fecha.slice(0,10),...fichaRows(r).map(x=>x[1]===""?null:x[1]),r.id]))];
-  const flatW=[30,11,9,12,11,10,10,10,10,12,12,12,12,12,9,14,30,12,70,20];
+  const flat=[["Asesor","Clave",...fichaRows(all[0]).map(x=>x[0]),"ID respuesta"],...G.flatMap(g=>g.F.map(r=>[g.asesor,r.cod,...fichaRows(r).map(x=>x[1]===""?null:x[1]),r.id]))];
+  const flatW=[30,10,12,9,9,12,11,10,10,10,10,12,12,12,12,12,9,14,30,12,70,20];
   if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(sumAoa,sumW),"Equipo"); B.add(B.sheet(flat,flatW),"Fichas"); await saveFile(teamFile("xlsx"),new Blob([await B.buf()]),toast6); return; }
   const wb=new ExcelJS.Workbook(); wb.creator="Verbalizaciones"; wb.created=new Date();
   // Resumen del equipo
@@ -1381,7 +1383,7 @@ async function excelTeam(){
       band3.forEach((r,k)=>{
         const lc=2+k*3, vc=lc+1, rows=fichaRows(r);
         const hc=ws.getRow(top).getCell(lc); ws.mergeCells(top,lc,top,vc);
-        hc.value=`${fDT(r.fecha).split(" · ")[0]}   ·   ID ${r.id}`; hc.fill=xFill(XC.dark); hc.font={bold:true,color:{argb:XC.headF}}; hc.alignment={horizontal:"center",vertical:"middle"};
+        hc.value=`${r.asesor}   ·   ${fichaHead(r)}`; hc.fill=xFill(XC.dark); hc.font={bold:true,color:{argb:XC.headF}}; hc.alignment={horizontal:"center",vertical:"middle"};
         rows.forEach(([l,v,kind],j)=>{
           const row=ws.getRow(top+1+j), a=row.getCell(lc), c=row.getCell(vc);
           a.value=l; a.fill=xFill(XC.head); a.font={bold:true,color:{argb:XC.headF}}; a.alignment={horizontal:"center",vertical:"middle",wrapText:true}; a.border={top:{style:"thin",color:{argb:"FFFFFFFF"}},bottom:{style:"thin",color:{argb:"FFFFFFFF"}}};
@@ -1416,11 +1418,11 @@ function drawTeam(ctx,rows){
   G.forEach((g,i)=>line(g.asesor,g,g.pa,i,false)); if(G.length>1) line("Total equipo",tm,G.reduce((s,g)=>s+g.pa,0),G.length,true);
   y+=(G.length+(G.length>1?1:0))*rh+8+28;
   const FW=(W-80-24)/2, LWp=210;
-  const fichaH=r=>{ const rows=fichaRows(r); let h=40; rows.forEach(([l,v,kind])=>{ h+= kind==="verb"? Math.max(34,wrap(ctx,String(v),FB(500,15),FW-LWp-24,8).length*21+14) : (kind==="text"&&String(v||"").length>30?48:30); }); return h; };
+  const fichaH=r=>{ const rows=fichaRows(r); let h=62; rows.forEach(([l,v,kind])=>{ h+= kind==="verb"? Math.max(34,wrap(ctx,String(v),FB(500,15),FW-LWp-24,8).length*21+14) : (kind==="text"&&String(v||"").length>30?48:30); }); return h; };
   const drawFicha=(r,x,y0)=>{ const rows=fichaRows(r), h=fichaH(r);
-    rr(ctx,x,y0,FW,h,10,C.card); ctx.fillStyle=C.ink; rr(ctx,x,y0,FW,32,10,"#1c2636"); ctx.fillRect(x,y0+20,FW,12);
-    tx(ctx,fDT(r.fecha).split(" · ")[0],x+14,y0+22,FB(700,14),"#ffffff"); tx(ctx,"ID "+r.id,x+FW-14,y0+22,FM(500,12),"rgba(255,255,255,.8)","right");
-    let yy=y0+32;
+    rr(ctx,x,y0,FW,h,10,C.card); ctx.fillStyle=C.ink; rr(ctx,x,y0,FW,54,10,"#1c2636"); ctx.fillRect(x,y0+40,FW,14);
+    tx(ctx,fit(ctx,r.asesor,FB(700,15),FW-28),x+14,y0+22,FB(700,15),"#ffffff"); tx(ctx,fit(ctx,fichaHead(r),FM(500,12),FW-28),x+14,y0+42,FM(500,12),"rgba(255,255,255,.85)");
+    let yy=y0+54;
     rows.forEach(([l,v,kind])=>{ const lines= kind==="verb"? wrap(ctx,String(v),FB(500,15),FW-LWp-24,8) : (kind==="text"&&String(v||"").length>30? wrap(ctx,String(v),FB(500,14),FW-LWp-24,2):[String(v??"")]);
       const rh2= kind==="verb"? Math.max(34,lines.length*21+14) : (lines.length>1?48:30);
       ctx.fillStyle=C.acc; ctx.fillRect(x,yy,LWp,rh2); ctx.fillStyle="#ffffff"; ctx.fillRect(x,yy+rh2-1,LWp,1);
