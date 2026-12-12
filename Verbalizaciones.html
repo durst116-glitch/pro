@@ -212,6 +212,26 @@ tr.sel td{background:var(--accent-soft)}
 .tsum tr.tot td{background:var(--accent-soft)}
 .exmsg{font-size:.82rem;font-weight:600;flex-basis:100%;min-height:1em}
 .exin{margin:0 16px 12px}
+.scope .seg button{padding:7px 12px}
+.tcfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 16px 12px}
+.tcfg .who2{font-size:.85rem;color:var(--ink-2)}
+dialog#teamDlg{border:1px solid var(--line);border-radius:14px;padding:0;width:min(720px,94vw);max-height:90vh;color:var(--ink);background:var(--surface)}
+dialog#teamDlg::backdrop{background:rgba(28,38,54,.45)}
+.dlg{display:grid;grid-template-rows:auto 1fr auto;max-height:90vh}
+.dlg-h,.dlg-f{padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dlg-h{border-bottom:1px solid var(--line);justify-content:space-between}
+.dlg-f{border-top:1px solid var(--line);justify-content:flex-end}
+.dlg-b{padding:14px 18px;overflow:auto;display:grid;gap:14px}
+.dlg-b .fld input,.dlg-b .fld textarea{width:100%}
+.dlg-b textarea{font:500 .9rem var(--f-body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-height:64px;resize:vertical}
+.mlist{display:grid;gap:2px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px}
+.mrow{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:.88rem}
+.mrow:hover{background:var(--surface-2)}
+.mrow input{width:17px;height:17px;accent-color:var(--accent)}
+.mrow .num{margin-left:auto;font-size:.75rem;color:var(--ink-3)}
+.mrow.extra b{color:var(--warn)}
+.mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mbar .cnt2{margin-left:auto;font-size:.82rem;font-weight:600;color:var(--accent)}
 .ico{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
 #correoTxt{width:100%;min-height:200px;font:400 .85rem var(--f-body);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface-2);color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.vcard,tr.row td{transition:background .15s}}
@@ -238,6 +258,10 @@ tr.sel td{background:var(--accent-soft)}
   </header>
 
   <section class="filters" aria-label="Filtros">
+    <div class="fld scope"><label>Ver</label><div class="seg" role="group" aria-label="Alcance">
+      <button type="button" data-sc="all" aria-pressed="true">Todo el CAC</button>
+      <button type="button" data-sc="team" aria-pressed="false" id="scopeTeam">Mi equipo</button>
+    </div></div>
     <div class="fld"><label for="fPer">Periodo</label><select id="fPer"><option value="all">Todo el archivo</option></select></div>
     <div class="fld"><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
     <div class="fld"><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
@@ -245,6 +269,7 @@ tr.sel td{background:var(--accent-soft)}
     <div class="fld"><label for="fMotivo">Motivo</label><select id="fMotivo"><option value="">Todos</option></select></div>
     <div class="fld grow"><label for="fBuscar">Buscar asesor</label><input type="search" id="fBuscar" placeholder="Nombre o clave"></div>
     <div class="fld"><label for="fMeta">Meta tNPS</label><input type="number" id="fMeta" value="80" min="-100" max="100" step="1"></div>
+    <button class="btn" type="button" data-open-team>Configurar mi equipo</button>
   </section>
 
   <div class="exbar">
@@ -258,19 +283,17 @@ tr.sel td{background:var(--accent-soft)}
 
   <section class="panel vsec" id="teamSec" aria-label="Mi equipo">
     <div class="panel-h">
-      <div style="display:grid;gap:2px"><h2>Mi equipo</h2><p id="teamInfo"></p></div>
+      <div style="display:grid;gap:2px"><h2 id="teamTitle">Mi equipo</h2><p id="teamInfo"></p></div>
       <div class="seg" role="group" aria-label="Fichas a mostrar">
         <button type="button" data-tv="verb" aria-pressed="true">Con verbalización</button>
         <button type="button" data-tv="det" aria-pressed="false">Detractores</button>
         <button type="button" data-tv="all" aria-pressed="false">Todas</button>
       </div>
     </div>
-    <div class="vstep"><span class="eyebrow">1 · Marca a los integrantes de tu equipo · se guardan en este navegador</span></div>
-    <div class="achips" id="teamChips" role="group" aria-label="Integrantes de mi equipo"></div>
+    <div class="tcfg"><span class="who2" id="teamWho"></span><button class="btn primary" type="button" data-open-team>Configurar mi equipo</button></div>
     <div class="exbar exin">
-      <div class="fld"><label for="teamFocus">2 · Revisar</label><select id="teamFocus"><option value="">Todo el equipo</option></select></div>
+      <div class="fld"><label for="teamFocus">Revisar</label><select id="teamFocus"><option value="">Todo el equipo</option></select></div>
       <div class="lbl"></div>
-      <button class="btn" type="button" id="teamClear">Quitar a todos</button>
       <button class="btn needs-dl vbtn" type="button" id="xTeam" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5"/></svg>Excel de mi equipo</button>
       <button class="btn needs-dl vbtn" type="button" id="iTeam" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Imagen de mi equipo</button>
       <span class="exmsg" id="teamMsg" role="status"></span>
@@ -376,11 +399,26 @@ tr.sel td{background:var(--accent-soft)}
   </section>
 </div>
 
+<dialog id="teamDlg" aria-labelledby="teamDlgT">
+  <form method="dialog" class="dlg" id="teamForm">
+    <div class="dlg-h"><div style="display:grid;gap:2px"><h2 id="teamDlgT">Configurar mi equipo</h2><span class="src">Se guarda en este navegador. Usa “Copiar lista” para llevarla a otra computadora.</span></div><button class="btn" value="cancel" type="submit" aria-label="Cerrar">✕</button></div>
+    <div class="dlg-b">
+      <div class="fld"><label for="tName">Nombre del equipo</label><input id="tName" maxlength="60" placeholder="Ej. Equipo matutino"></div>
+      <div class="fld"><label for="tSearch">Asesores del archivo</label><input type="search" id="tSearch" placeholder="Buscar por nombre o clave"></div>
+      <div class="mbar"><button type="button" class="btn" id="tAllVis">Marcar los visibles</button><button type="button" class="btn" id="tNone">Quitar a todos</button><span class="cnt2" id="tCount"></span></div>
+      <div class="mlist" id="tList" role="group" aria-label="Integrantes"></div>
+      <div class="fld"><label for="tPaste">Agregar por nombre o clave (uno por línea; puedes pegar desde Excel)</label><textarea id="tPaste" placeholder="XOB5995&#10;JAVIER SANCHEZ PEREZ"></textarea></div>
+      <div class="mbar"><button type="button" class="btn" id="tAdd">Agregar a la lista</button><button type="button" class="btn" id="tCopy">Copiar lista</button><span class="exmsg" id="tMsg" role="status" style="flex-basis:auto"></span></div>
+    </div>
+    <div class="dlg-f"><button class="btn" value="cancel" type="submit">Cancelar</button><button class="btn primary" value="ok" type="submit" id="tSave">Guardar equipo</button></div>
+  </form>
+</dialog>
+
 <script>
 const SAMPLE = [{"id":"R_75MCAxv0eOg3OXn","asesor":"NOGAL MARTINEZ OSCAR","cod":"XOB816C","pv":"Plaza Aragon","fecha":"2026-10-16T15:18:03","resp":"2026-10-16T15:48:25","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":5.0,"q5":10.0,"res":true,"esp":0.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":false,"v":[{"t":"Comentario","x":"Es mucho tiempo de espera para solo abrir como\n2 taquillas","tema":"Tiempo de espera/Rapidez en la atención"}],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_5YGjTASdFEMh5ic","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T15:12:23","resp":"2026-10-16T15:16:34","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_6lS6UVo6FDPUQZX","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T14:53:02","resp":"2026-10-16T14:57:12","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"25","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3GWaxTreOSFMeRE","asesor":"GONZALEZ CASTILLO NANCY ADRIANA","cod":"XOB4DB3","pv":"Plaza Aragon","fecha":"2026-10-16T13:14:33","resp":"2026-10-16T14:42:27","tipo":"POSPAGO","motivo":"Aclaración / Cobros no reconocidos  / Consumo de datos / Problemas con Recargas","nps":7.0,"q5":10.0,"res":true,"esp":1.0,"tra":8.0,"fac":7.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares,22","ex":[["La explicación que le dio sobre por qué ocurrió el problema",8.0],["La manera en que Telcel manejó su aclaración",8.0]]},{"id":"R_1PzIAZ1HVa1p82Z","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T14:19:39","resp":"2026-10-16T14:23:18","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_1qCZsKZmPkDQesE","asesor":"SALDIVAR JUAREZ ARIANA","cod":"XOB99CC","pv":"Plaza Aragon","fecha":"2026-10-16T11:39:51","resp":"2026-10-16T14:11:01","tipo":"PREPAGO","motivo":"Solicitar Información","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Internet en tu casa","ex":[["Las promociones ofrecidas",10.0]]},{"id":"R_5Ckou13I8QFSw1X","asesor":"RICARDO TELLO MARIN","cod":"XOBAAAC","pv":"Plaza Aragon","fecha":"2026-10-16T13:16:08","resp":"2026-10-16T13:48:22","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":0.0,"fac":null,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[["Los requisitos que le solicitaron",10.0],["La claridad y congruencia de la información otorgada en los diferentes canales de atención.",10.0]]},{"id":"R_7mWtYE62GezCjAW","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T13:40:12","resp":"2026-10-16T13:46:59","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_1dca2iXjxakgk8z","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:38:18","resp":"2026-10-16T13:41:49","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[]},{"id":"R_54wh8zFTxjcZdtL","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:26:38","resp":"2026-10-16T13:30:50","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"26","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_1tHHDJF5MP6JSYF","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T13:19:04","resp":"2026-10-16T13:24:37","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3nSnpX362d3yBTo","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:42:13","resp":"2026-10-16T12:52:19","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":false,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"","ex":[]},{"id":"R_3anu3iIHU68sFIF","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T12:39:49","resp":"2026-10-16T12:44:47","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[{"t":"Comentario","x":"Gracias","tema":"Todo bien/estoy satisfecho"}],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19,22","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_31LTOGgtQEyxWaP","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:17:40","resp":"2026-10-16T12:37:24","tipo":"PREPAGO","motivo":"","nps":9.0,"q5":null,"res":null,"esp":null,"tra":null,"fac":null,"q10":[null,null,null,null,null],"of":null,"v":[],"rt":"","prod":"","ex":[]},{"id":"R_71hZJIKTPVejtjt","asesor":"SALDIVAR JUAREZ ARIANA","cod":"XOB99CC","pv":"Plaza Aragon","fecha":"2026-10-16T11:01:21","resp":"2026-10-16T12:33:33","tipo":"PREPAGO","motivo":"Compra de equipo / Activación de servicios, paquetes / Telcel UP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"22","ex":[["La explicación que le dieron sobre las políticas de garantía de su equipo",10.0],["Relación calidad/precio del equipo",10.0],["La experiencia con el área de cajas al momento de realizar su pago",10.0],["Opciones adquirir equipo",10.0]]},{"id":"R_5Q92puFl3bm7xFD","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T12:06:22","resp":"2026-10-16T12:13:41","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_68PbldXnuERGOLe","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T12:03:07","resp":"2026-10-16T12:11:23","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0],["La claridad y congruencia de la información otorgada en los diferentes canales de atención.",10.0]]},{"id":"R_506SWfVNbD3T97u","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T11:53:25","resp":"2026-10-16T11:58:09","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_61RB6GNmYSrfitM","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T10:20:22","resp":"2026-10-16T10:26:21","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_67IZw1nzEN2J4Pv","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T10:20:04","resp":"2026-10-16T10:26:21","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[]},{"id":"R_5Qhkamx74zUqMlC","asesor":"JAVIER SANCHEZ PEREZ","cod":"XOBF6EC","pv":"Plaza Aragon","fecha":"2026-10-16T10:13:04","resp":"2026-10-16T10:18:55","tipo":"PREPAGO","motivo":"Otro ¿Cuál?","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Otro (Especificar)","ex":[]},{"id":"R_1J3gI65pk8J2Chg","asesor":"RODRIGUEZ GARCIA LILIANA ELIZABETH","cod":"XOB5995","pv":"Plaza Aragon","fecha":"2026-10-16T10:09:38","resp":"2026-10-16T10:16:43","tipo":"PREPAGO","motivo":"Registrar mi número / línea","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"19","ex":[["Los requisitos que le solicitaron",10.0]]},{"id":"R_3NFhxh2Thb2ernp","asesor":"GONZALEZ CASTILLO NANCY ADRIANA","cod":"XOB4DB3","pv":"Plaza Aragon","fecha":"2026-10-16T10:01:54","resp":"2026-10-16T10:14:09","tipo":"PREPAGO","motivo":"Cambio de SIM/CHIP","nps":10.0,"q5":10.0,"res":true,"esp":10.0,"tra":10.0,"fac":10.0,"q10":[10.0,10.0,null,null,10.0],"of":true,"v":[],"rt":"Sí, y estoy satisfecho con el resultado.","prod":"Equipo / Celulares","ex":[["Los requisitos que le solicitaron",10.0]]}];
 const SAMPLE_LABEL = "Qualtrix .csv · 16 oct 2026";
 let DATA = SAMPLE.slice(), SOURCE = SAMPLE_LABEL;
-const state = {team:loadTeam(), tv:"verb", tfocus:"", teamN:24, acl:{thr:9,mode:"todos",pas:false}, vAses:new Set(), sort:"tnps", dir:-1, sel:"", vf:"all", g:"auto", feedN:30, encN:50, vsel:new Set(), vselOwner:""};
+const state = {team:{name:"",m:[]}, scope:"all", tv:"verb", tfocus:"", teamN:24, acl:{thr:9,mode:"todos",pas:false}, vAses:new Set(), sort:"tnps", dir:-1, sel:"", vf:"all", g:"auto", feedN:30, encN:50, vsel:new Set(), vselOwner:""};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -418,7 +456,8 @@ function normalize(rows){
     const v=[];
     VI.forEach(([lab,b,t,s])=>{const tx=g(r,b); if(tx&&num(tx)===null) v.push({t:lab,x:String(tx),tema:String(g(r,t))});});
     const s=k=>g(r,I[k]);
-    return {id:String(s("id")||s("rid")||""), asesor:String(s("asesor")||s("cod")||"Sin asesor"), cod:String(s("cod")), pv:String(s("pv")), fecha:toIso(s("fecha"))||toIso(s("resp")), resp:toIso(s("resp")),
+    const fe=toIso(s("fecha"))||toIso(s("resp")), as=String(s("asesor")||s("cod")||"Sin asesor"), np=num(g(r,recI));
+    return {id:String(s("id")||s("rid")||"")||`SIN_ID_${fe}_${as}_${np}`, asesor:as, cod:String(s("cod")), pv:String(s("pv")), fecha:toIso(s("fecha"))||toIso(s("resp")), resp:toIso(s("resp")),
       tipo:String(s("tipo")), motivo:String(s("motivo")||s("motivo2")), nps:num(g(r,recI)), q5:num(s("q5")), res:yn(s("q6")), esp:num(s("esp")), tra:num(s("tra")), fac:num(s("fac")),
       q10:Q10.map(i=>num(g(r,i))), of:yn(s("of")), v, rt:String(s("q6")), prod:String(s("prod")), ex:EX.map(i=>[H[i].replace(/^(Q100|Q89) /,""),num(g(r,i))]).filter(x=>x[1]!==null)};
   });
@@ -442,17 +481,17 @@ async function loadFiles(files){
   if(!files.length) return;
   if(typeof XLSX==="undefined"){ msg.textContent="No se pudo cargar el lector de archivos. Revisa tu conexión y vuelve a intentar."; return; }
   const fresh = SOURCE===SAMPLE_LABEL ? [] : DATA.slice();
-  const seen=new Set(fresh.map(r=>r.id).filter(Boolean)); const names=[]; let added=0, dup=0;
+  const seen=new Set(fresh.map(r=>r.id).filter(Boolean)); const names=[], errs=[]; let added=0, dup=0;
   for(const file of files){
     try{
-      const recs=await readFile(file); names.push(file.name);
-      recs.forEach(r=>{ if(r.id&&seen.has(r.id)){dup++;return;} if(r.id) seen.add(r.id); fresh.push(r); added++; });
-    }catch(e){ msg.textContent=`${file.name}: ${e.message}`; }
+      const recs=await readFile(file); let k=0;
+      recs.forEach(r=>{ if(r.id&&seen.has(r.id)){dup++;return;} if(r.id) seen.add(r.id); fresh.push(r); added++; k++; }); if(k) names.push(file.name);
+    }catch(e){ errs.push(`${file.name}: ${e.message}`); }
   }
-  if(msg.textContent==="Procesando archivo…"){ msg.textContent=""; msg.className="msg"; }
-  if(!added && !fresh.length){ if(!msg.textContent) msg.textContent="El archivo no tiene encuestas."; return; }
+  msg.className="msg"; msg.textContent=errs.join(" · ");
+  if(!added){ if(!errs.length) msg.textContent=dup?"Todas las encuestas del archivo ya estaban cargadas.":"El archivo no tiene encuestas."; return; }
   DATA=fresh; SOURCE=(SOURCE===SAMPLE_LABEL||!SOURCE?"":SOURCE+" + ")+names.join(", ");
-  if(dup) msg.textContent=`${dup} encuesta(s) repetida(s) omitida(s).`;
+  if(dup) msg.textContent=(msg.textContent?msg.textContent+" · ":"")+`${dup} encuesta(s) repetida(s) omitida(s).`;
   fillPer(); resetDates(); fillSelects(); render();
 }
 
@@ -475,7 +514,6 @@ function fDT(iso){ if(!iso) return "—"; const [d,t]=iso.split("T"); const [y,m
 const fT=iso=>iso?iso.split("T")[1].slice(0,5):"";
 function npsCat(v){ return v===null?null: v>=9?"Promotor": v<=6?"Detractor":"Pasivo"; }
 function catCls(c){ return c==="Promotor"?"good":c==="Detractor"?"bad":c==="Pasivo"?"warn":""; }
-const sentEs=s=>({Negative:"Negativo",Positive:"Positivo",Neutral:"Neutral",Mixed:"Mixto"}[s]||s);
 
 /* ---------- Filters ---------- */
 function monthsIn(){ return [...new Set(DATA.map(r=>r.fecha.slice(0,7)).filter(Boolean))].sort(); }
@@ -505,7 +543,8 @@ function filtered(){
   const a=$("#fDesde").value, b=$("#fHasta").value, t=$("#fTipo").value, mo=$("#fMotivo").value, q=$("#fBuscar").value.trim().toLowerCase();
   return DATA.filter(r=>{ const d=r.fecha.slice(0,10);
     if(a&&d&&d<a) return false; if(b&&d&&d>b) return false; if(t&&r.tipo!==t) return false; if(mo&&r.motivo!==mo) return false;
-    if(q&&!(r.asesor.toLowerCase().includes(q)||r.cod.toLowerCase().includes(q))) return false; return true; });
+    if(q&&!(r.asesor.toLowerCase().includes(q)||r.cod.toLowerCase().includes(q))) return false;
+    if(state.scope==="team"&&!inTeam(r)) return false; return true; });
 }
 
 /* ---------- Render ---------- */
@@ -514,7 +553,7 @@ function renderKpis(rows){
   const m=metrics(rows), b=band(m.tnps);
   const col=b==="good"?"var(--good)":b==="warn"?"var(--warn)":b==="bad"?"var(--bad)":"var(--ink-3)";
   $("#kpis").innerHTML=`
-    <div class="kpi main"><span class="eyebrow">tNPS del periodo</span>
+    <div class="kpi main"><span class="eyebrow">tNPS ${state.scope==="team"?"· "+esc(teamLabel()):"del periodo"}</span>
       <span class="v num" style="color:${col}">${fmtT(m.tnps)}</span>
       ${distBar(m)}
       <div class="legend"><span><i class="dot" style="background:var(--good)"></i>Promotores <b>${m.P}</b></span><span><i class="dot" style="background:var(--mid)"></i>Pasivos <b>${m.N}</b></span><span><i class="dot" style="background:var(--bad)"></i>Detractores <b>${m.D}</b></span></div>
@@ -592,7 +631,7 @@ function renderMatrix(rows){
   const cell=rs=>{ if(!rs.length) return '<span class="mcell na">—</span>'; const m=metrics(rs); return `<span class="mcell ${band(m.tnps)}">${fmtT(m.tnps)}<small>${m.n}</small></span>`; };
   $("#mx").innerHTML=`<thead><tr><th>Asesor</th>${ms.map(m=>`<th>${MES[Number(m.slice(5))-1]} ${m.slice(2,4)}</th>`).join("")}<th>Periodo</th></tr></thead><tbody>`+
     G.map(a=>`<tr><td><b>${esc(a.asesor)}</b></td>${ms.map(m=>`<td>${cell(a.rows.filter(r=>r.fecha.startsWith(m)))}</td>`).join("")}<td>${cell(a.rows)}</td></tr>`).join("")+
-    `<tr><td><b>Total CAC</b></td>${ms.map(m=>`<td>${cell(rows.filter(r=>r.fecha.startsWith(m)))}</td>`).join("")}<td>${cell(rows)}</td></tr></tbody>`;
+    `<tr><td><b>${totLabel()}</b></td>${ms.map(m=>`<td>${cell(rows.filter(r=>r.fecha.startsWith(m)))}</td>`).join("")}<td>${cell(rows)}</td></tr></tbody>`;
 }
 const ATTR=["Amabilidad","Orientación y asesoría","Nivel de conocimiento","Claridad de la información","Interés en resolver"];
 function vcard(r,v,showAsesor,vk){ const c=npsCat(r.nps);
@@ -614,7 +653,6 @@ function renderAsesor(rows){
   const attrs=ATTR.map((l,i)=>{ const v=avg(a.rows.map(r=>(r.q10||[])[i])); return v===null?"":`<div class="attr"><span>${l}</span><div class="bar"><i style="width:${v*10}%"></i></div><span class="num">${fmt(v,1)}</span></div>`; }).join("");
   const rs=a.rows.slice().sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||""));
   const verbs=[]; rs.forEach(r=>r.v.forEach((v,i)=>verbs.push(vcard(r,v,false,r.id+"|"+i))));
-  const nsel=state.vsel.size;
   const selbar=verbs.length?selbarHTML("abody"):"";
   const rsShow=rs.slice(0,state.encN);
   const pc=v=>v===null?"—":Math.round(v)+"%";
@@ -655,8 +693,10 @@ const localDL={ save: async({filename,data})=>{ const blob=data instanceof Blob?
 (async()=>{ try{ DL = (window.claude && window.claude.use) ? await window.claude.use("downloads") : localDL; }catch(e){ DL=null; }
   document.querySelectorAll(".needs-dl").forEach(b=>b.hidden=!DL); document.querySelectorAll(".vsImg,.vsXls").forEach(vb=>vb.hidden=!DL);
   const n=$("#dlNote"); if(n) n.hidden=!!DL; })();
-function toast(t,bad){ const m=$("#exMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast._t); toast._t=setTimeout(()=>m.textContent="",5000); }
-function toast2(t,bad){ const m=$("#exMsg2"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast2._t); toast2._t=setTimeout(()=>m.textContent="",5000); }
+/* Mensajes de estado: uno por zona de botones */
+const sayIn=sel=>{ const f=(t,bad)=>{ document.querySelectorAll(sel).forEach(m=>{ m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; });
+  clearTimeout(f._t); f._t=setTimeout(()=>document.querySelectorAll(sel).forEach(m=>m.textContent=""),5000); }; return f; };
+const toast=sayIn("#exMsg"), toast2=sayIn("#exMsg2"), toast3=sayIn(".vsMsg"), toast4=sayIn("#vrMsg"), toast5=sayIn("#aclMsg"), toast6=sayIn("#teamMsg"), toastT=sayIn("#tMsg");
 async function saveFile(filename,data,say){
   if(!DL){ say("La descarga no está disponible en esta vista. Abre el tablero en claude.ai.",true); return; }
   try{ const r=await DL.save({filename,data}); say(r.status==="delivered"?"Archivo enviado.":"Archivo guardado: "+filename); }
@@ -694,7 +734,7 @@ function resumenAoa(m,titulo,cac){
 async function excelGeneral(){
   const rows=filtered(); if(!rows.length){ toast("No hay encuestas con estos filtros.",true); return; }
   const cac=cacName(rows), B=makeBook();
-  B.add(B.sheet(resumenAoa(metrics(rows),"Resultados tNPS general",cac),[34,28]),"Resumen");
+  B.add(B.sheet(resumenAoa(metrics(rows),state.scope==="team"?`Resultados tNPS · ${teamLabel()}`:"Resultados tNPS general",cac),[34,28]),"Resumen");
   const G=groups(rows).sort((a,b)=>(b.tnps??-999)-(a.tnps??-999)||b.n-a.n);
   B.add(B.sheet([["Asesor","Clave","Encuestas","tNPS","Estatus","Promotores","Pasivos","Detractores","Sat. asesor","Atributos","Tiempo espera","Tiempo trámite","Resolución %","Ofrecimiento %","Verbalizaciones"],
     ...G.map(a=>[a.asesor,a.cod,a.n,r0(a.tnps),estatus(a.tnps)+(a.nn<5?" (muestra baja)":""),a.P,a.N,a.D,r1(a.q5),r1(a.q10),r1(a.esp),r1(a.tra),r0(a.res),r0(a.of),a.vc])],[34,10,10,7,24,10,8,10,10,10,12,12,12,13,14]),"Asesores");
@@ -702,12 +742,12 @@ async function excelGeneral(){
   if(ms.length>1){
     const head=["Asesor",...ms.flatMap(m=>[`tNPS ${MES[Number(m.slice(5))-1]} ${m.slice(0,4)}`,"Encuestas"])];
     const line=(name,rs)=>[name,...ms.flatMap(m=>{ const x=rs.filter(r=>r.fecha.startsWith(m)); const mm=metrics(x); return [x.length?r0(mm.tnps):null,x.length]; })];
-    B.add(B.sheet([head,...G.map(a=>line(a.asesor,a.rows)),line("Total CAC",rows)],[34,...ms.flatMap(()=>[14,10])]),"Asesor x mes");
+    B.add(B.sheet([head,...G.map(a=>line(a.asesor,a.rows)),line(totLabel(),rows)],[34,...ms.flatMap(()=>[14,10])]),"Asesor x mes");
   }
   B.add(B.sheet(encuestasAoa(rows,true),[11,9,32,10,10,10,10,10,10,10,10,10,10,10,10,9,11,36,12,50,20]),"Encuestas");
   B.add(B.sheet(verbAoa(rows,true),[11,9,9,32,10,10,16,60,30,36]),"Verbalizaciones");
   const buf=await B.buf();
-  await saveFile(`tNPS_General_${periodSlug()}.xlsx`,new Blob([buf]),toast);
+  await saveFile(`tNPS_${genSlug()}_${periodSlug()}.xlsx`,new Blob([buf]),toast);
 }
 async function excelAsesor(){
   const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; }
@@ -754,7 +794,7 @@ function tnpsBlock(ctx,m,x,y,w,h){
 function drawGeneral(ctx,rows){
   const W=1200, m=metrics(rows), cac=cacName(rows); let y=0;
   ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,20000);
-  headerDraw(ctx,W,`Resultados tNPS · ${cac}`,"Encuestas Qualtrics",periodLabel()); y=146;
+  headerDraw(ctx,W,`Resultados tNPS · ${state.scope==="team"?teamLabel():cac}`,state.scope==="team"?`Encuestas Qualtrics · ${cac}`:"Encuestas Qualtrics",periodLabel()); y=146;
   tnpsBlock(ctx,m,40,y,440,176);
   const kw=(W-80-440-16*3)/3, kh=80;
   const K=[["Encuestas",String(m.n),new Set(rows.map(r=>r.asesor)).size+" asesores"],["Sat. asesor",fmt(m.q5,1),"promedio 0–10"],["Tiempo espera",fmt(m.esp,1),"promedio 0–10"],
@@ -835,7 +875,7 @@ async function makePng(drawFn){
 }
 async function imgGeneral(){
   const rows=filtered(); if(!rows.length){ toast("No hay encuestas con estos filtros.",true); return; }
-  const blob=await makePng(ctx=>drawGeneral(ctx,rows)); await saveFile(`tNPS_General_${periodSlug()}.png`,blob,toast);
+  const blob=await makePng(ctx=>drawGeneral(ctx,rows)); await saveFile(`tNPS_${genSlug()}_${periodSlug()}.png`,blob,toast);
 }
 async function imgAsesor(){
   const rows=filtered(), a=groups(rows).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; }
@@ -848,49 +888,7 @@ function verbList(a){
   V.sort((p,q)=>(q.opp-p.opp)||(q.r.fecha||"").localeCompare(p.r.fecha||""));
   return V;
 }
-function verbStats(V){
-  const sent={Negativo:0,Neutral:0,Positivo:0,Mixto:0,"Sin clasificar":0}, temas=new Map();
-  V.forEach(({v})=>{ const s=v.sent?sentEs(v.sent):"Sin clasificar"; sent[s]=(sent[s]||0)+1; (v.tema||"Sin tema").split(/\s*[,;]\s*/).filter(Boolean).forEach(t=>temas.set(t,(temas.get(t)||0)+1)); });
-  return {sent, temas:[...temas].sort((a,b)=>b[1]-a[1]), opp:V.filter(x=>x.opp).length};
-}
 async function excelVerbAsesor(){ const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; } await excelVerbReport([{a,V:verbList(a)}],toast2); }
-function drawVerbAsesor(ctx,a){
-  const W=1200, cac=cacName(a.rows), V=verbList(a), st=verbStats(V); let y=0;
-  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,40000);
-  headerDraw(ctx,W,a.asesor,`Verbalizaciones de clientes · ${cac}${a.cod?" · "+a.cod:""}`,periodLabel()); y=146;
-  // resumen
-  const kw=(W-80-16*3)/4, kh=96, [tc]=bandC(a.tnps);
-  kpiDraw(ctx,40,y,kw,kh,"Verbalizaciones",String(V.length),`de ${a.n} encuestas`);
-  kpiDraw(ctx,40+(kw+16),y,kw,kh,"Áreas de oportunidad",String(st.opp),"recomendación de 0 a 6",st.opp?C.bad:C.ink);
-  kpiDraw(ctx,40+2*(kw+16),y,kw,kh,"Reconocimientos",String(V.length-st.opp),"positivas o neutrales",C.good);
-  kpiDraw(ctx,40+3*(kw+16),y,kw,kh,"tNPS del periodo",fmtT(a.tnps),`meta ${meta()} · ${estatus(a.tnps)}`,tc);
-  y+=kh+20;
-  if(st.temas.length){
-    const T=st.temas.slice(0,6); rr(ctx,40,y,W-80,56+Math.ceil(T.length/2)*36,12,C.card);
-    tx(ctx,"TEMAS MENCIONADOS",60,y+32,FB(600,12),C.ink3);
-    const mx=T[0][1], cw=(W-80-60)/2;
-    T.forEach(([t,n],i)=>{ const cx=60+(i%2)*(cw+20), cy=y+58+Math.floor(i/2)*36; tx(ctx,fit(ctx,t,FB(500,15),cw-150),cx,cy+6,FB(500,15),C.ink);
-      const bw=110; rr(ctx,cx+cw-bw-40,cy-5,bw,12,6,C.soft); rr(ctx,cx+cw-bw-40,cy-5,Math.max(12,bw*n/mx),12,6,C.acc); tx(ctx,n,cx+cw-14,cy+6,FM(600,14),C.ink,"right"); });
-    y+=56+Math.ceil(T.length/2)*36+24;
-  }
-  if(!V.length){ rr(ctx,40,y,W-80,90,12,C.card); tx(ctx,"Este asesor no tiene verbalizaciones en el periodo seleccionado.",60,y+52,FB(500,18),C.ink3); y+=90+24; }
-  const show=V.slice(0,24); let sec=null;
-  show.forEach(({r,v,opp})=>{
-    const s=opp?"opp":"ok";
-    if(s!==sec){ sec=s; tx(ctx,opp?"Áreas de oportunidad":"Reconocimientos y comentarios neutrales",40,y+6,FD(700,22),opp?C.bad:C.good); y+=22; }
-    const lines=wrap(ctx,"“"+v.x+"”",FB(500,18),W-80-64,7), h=96+lines.length*27;
-    rr(ctx,40,y,W-80,h,12,C.card); ctx.fillStyle=opp?C.bad:(npsCat(r.nps)==="Promotor"?C.good:C.mid); ctx.fillRect(40,y+10,5,h-20);
-    tx(ctx,`${fDT(r.fecha)}${r.resp?"  ·  respondió "+fT(r.resp):""}`,64,y+30,FM(600,14),C.ink2);
-    const c=npsCat(r.nps), [cc,cs]= c==="Promotor"?[C.good,C.goodS]:c==="Detractor"?[C.bad,C.badS]:[C.warn,C.warnS];
-    const lab=`Recomendación ${fmt(r.nps)} · ${c||"—"}`; ctx.font=FB(700,13); const lw=ctx.measureText(lab).width+20; rr(ctx,W-60-lw,y+12,lw,26,13,cs); tx(ctx,lab,W-60-lw/2,y+30,FB(700,13),cc,"center");
-    lines.forEach((l,i)=>tx(ctx,l,64,y+66+i*27,FB(500,18),C.ink));
-    const meta2=[r.motivo,v.tema&&("Tema: "+v.tema),r.q5!==null&&("Sat. asesor "+fmt(r.q5)),r.esp!==null&&("Espera "+fmt(r.esp))].filter(Boolean).join("  ·  ");
-    tx(ctx,fit(ctx,meta2,FB(500,13),W-80-64-20),64,y+h-18,FB(500,13),C.ink3);
-    y+=h+12; });
-  if(V.length>show.length){ tx(ctx,`+ ${V.length-show.length} verbalizaciones más en el Excel de verbalizaciones`,40,y+8,FB(500,14),C.ink3); y+=26; }
-  y+=10; tx(ctx,`Generado ${fDT(nowIso()).split(" · ")[0]} · Áreas de oportunidad: recomendación de 0 a 6`,40,y+10,FB(500,13),C.ink3); y+=36;
-  return y;
-}
 async function imgVerbAsesor(){ const a=groups(filtered()).find(x=>x.asesor===state.sel); if(!a){ toast2("Selecciona un asesor.",true); return; } await imgVerbReport([{a,V:verbList(a)}],toast2); }
 
 /* Ficha de aclaración: verbalizaciones seleccionadas con todos sus rubros */
@@ -912,7 +910,6 @@ function selGroups(){
   return [...map].sort((x,y)=>x[0].localeCompare(y[0])).map(([name,items])=>{ items.sort((p,q)=>(p.r.fecha||"").localeCompare(q.r.fecha||""));
     let a=F.find(x=>x.asesor===name); if(!a){ const rs=DATA.filter(r=>r.asesor===name); a={asesor:name,cod:items[0].r.cod,rows:rs,...metrics(rs)}; }
     return {a,items}; }); }
-function selItems(a){ const out=[]; a.rows.forEach(r=>r.v.forEach((v,i)=>{ if(state.vsel.has(r.id+"|"+i)) out.push({r,v}); })); return out.sort((p,q)=>(p.r.fecha||"").localeCompare(q.r.fecha||"")); }
 function drawAclaracion(ctx,G){
   const W=1200, total=G.reduce((s,g)=>s+g.items.length,0); let y=0, idxG=0;
   ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,90000);
@@ -978,11 +975,10 @@ async function imgAclaracion(){
   const blob=await makePng(ctx=>drawAclaracion(ctx,G));
   await saveFile(aclName(G,"png"),blob,toast3);
 }
-function toast3(t,bad){ const ms=document.querySelectorAll(".vsMsg"); ms.forEach(m=>{ m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; }); clearTimeout(toast3._t); toast3._t=setTimeout(()=>document.querySelectorAll(".vsMsg").forEach(m=>m.textContent=""),5000); }
 function updSelBar(){ const n=state.vsel.size, txt=selCountText();
   document.querySelectorAll(".vsCount").forEach(c=>c.textContent=txt);
   document.querySelectorAll(".vsImg,.vsXls").forEach(b=>b.disabled=!n);
-  document.querySelectorAll("[data-vk]").forEach(i=>{ i.checked=state.vsel.has(i.dataset.vk); i.closest(".vcard").classList.toggle("picked",i.checked); }); }
+  document.querySelectorAll("[data-vk]").forEach(i=>{ i.checked=state.vsel.has(i.dataset.vk); i.closest(".vcard,.ficha")?.classList.toggle("picked",i.checked); }); }
 /* Excel con formato y colores (ExcelJS; si no carga, se exporta sin formato) */
 const XC={head:"FF2F6FDE",headF:"FFFFFFFF",dark:"FF1C2636",zebra:"FFF5F8FD",line:"FFD9E2EF",label:"FFEEF3FA",labelF:"FF4F5B6E",sec:"FFE6EFFF",secF:"FF1F4FB0",
   good:"FFDCF3E7",goodF:"FF127A4B",warn:"FFFDEFD6",warnF:"FFA15C00",bad:"FFFBE1E3",badF:"FFB4232F",note:"FFFFF8DB",grayF:"FF8590A2"};
@@ -1134,7 +1130,7 @@ function renderFeed(rows){
   const tot=G.reduce((s,g)=>s+g.V.length,0);
   if(!tot){ $("#feed").innerHTML='<div class="empty">No hay verbalizaciones para los asesores y filtros elegidos.</div>'; return; }
   let left=state.feedN, html=selbarHTML("feed");
-  for(const {a,V} of G){ if(left<=0) break; const show=V.slice(0,left); left-=show.length; const [c]=[band(a.tnps)];
+  for(const {a,V} of G){ if(left<=0) break; const show=V.slice(0,left); left-=show.length; const c=band(a.tnps);
     html+=`<div class="vgroup"><div class="vgh"><div><b>${esc(a.asesor)}</b><span>${esc(a.cod||"")}</span></div><div class="vgm"><span class="pill ${c}">${fmtT(a.tnps)}</span><span>${V.length} verbalizaci${V.length>1?"ones":"ón"} · ${a.n} encuestas</span></div></div>`+
       show.map(({r,v})=>vcard(r,v,false,r.id+"|"+r.v.indexOf(v))).join("")+`</div>`; }
   const shown=Math.min(tot,state.feedN);
@@ -1202,7 +1198,6 @@ async function imgVerbReport(G,say){
   if(!G.length){ say("No hay verbalizaciones para generar.",true); return; }
   const blob=await makePng(ctx=>drawVerbReport(ctx,G)); await saveFile(repName(G,"png"),blob,say);
 }
-function toast4(t,bad){ const m=$("#vrMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast4._t); toast4._t=setTimeout(()=>m.textContent="",5000); }
 
 /* Posibles aclaraciones: detractor sin verbalización con los demás rubros positivos */
 function otherRubros(r){ const all=rubrosOf(r).filter(([l])=>l!=="Recomendación del CAC"); return state.acl.mode==="asesor"? all.filter(([l])=>l==="Satisfacción con el asesor"||ATTRL.includes(l)) : all; }
@@ -1247,11 +1242,52 @@ async function excelAclList(){
     [30,10,20,11,9,9,12,11,30,12,30,12,...labels.map(()=>14)]),"Casos");
   await saveFile(`Posibles_aclaraciones_${periodSlug()}.xlsx`,new Blob([await B.buf()]),toast5);
 }
-function toast5(t,bad){ const m=$("#aclMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast5._t); toast5._t=setTimeout(()=>m.textContent="",5000); }
 
 /* ---------- Mi equipo: fichas por encuesta ---------- */
-function loadTeam(){ try{ const v=JSON.parse(localStorage.getItem("verbalizaciones-mi-equipo")||"[]"); return new Set(Array.isArray(v)?v:[]); }catch(e){ return new Set(); } }
-function saveTeam(){ try{ localStorage.setItem("verbalizaciones-mi-equipo",JSON.stringify([...state.team])); }catch(e){} }
+/* Configuración del equipo: nombre + lista de nombres o claves (se guarda en este navegador) */
+const normK=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toUpperCase();
+let TEAMK=new Set();
+function loadTeam(){
+  try{ const v=JSON.parse(localStorage.getItem("verbalizaciones-equipo")||"null");
+    if(v&&Array.isArray(v.m)) return {name:String(v.name||""),m:v.m.map(String).filter(Boolean)};
+    const old=JSON.parse(localStorage.getItem("verbalizaciones-mi-equipo")||"[]"); // versión anterior: solo nombres
+    return {name:"",m:Array.isArray(old)?old.map(String).filter(Boolean):[]};
+  }catch(e){ return {name:"",m:[]}; } }
+function saveTeam(){ try{ localStorage.setItem("verbalizaciones-equipo",JSON.stringify(state.team)); }catch(e){} }
+function teamKeys(){ TEAMK=new Set(state.team.m.map(normK)); const b=$("#scopeTeam"); if(b) b.textContent=teamLabel().length>28?teamLabel().slice(0,27)+"…":teamLabel(); }
+const inTeam=r=>TEAMK.has(normK(r.asesor))||(!!r.cod&&TEAMK.has(normK(r.cod)));
+const teamLabel=()=>state.team.name||"Mi equipo";
+const totLabel=()=>state.scope==="team"?"Total equipo":"Total CAC";
+const genSlug=()=>state.scope==="team"?slug(teamLabel()):"General";
+function setScope(v){
+  if(v==="team"&&!TEAMK.size){ openTeam(true); return; }
+  state.scope=v; try{ localStorage.setItem("verbalizaciones-alcance",v); }catch(e){}
+  document.querySelectorAll("[data-sc]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.sc===v)));
+  state.feedN=30; state.vAses.clear(); render();
+}
+let TD=null; // borrador mientras el diálogo está abierto
+function dlgAsesores(){ const m=new Map();
+  DATA.forEach(r=>{ const k=normK(r.asesor); if(!m.has(k)) m.set(k,{n:r.asesor,cods:new Set(),c:0}); const x=m.get(k); if(r.cod) x.cods.add(r.cod); x.c++; });
+  return [...m.values()].map(x=>({n:x.n,cods:[...x.cods],c:x.c})).sort((a,b)=>a.n.localeCompare(b.n)); }
+const keysOf=a=>[a.n,...a.cods].map(normK);
+function draftHas(a){ const K=new Set(TD.m.map(normK)); return keysOf(a).some(k=>K.has(k)); }
+function draftAdd(list){ const K=new Set(TD.m.map(normK)); let n=0; list.forEach(x=>{ x=String(x).replace(/\s+/g," ").trim(); if(x&&!K.has(normK(x))){ TD.m.push(x); K.add(normK(x)); n++; } }); return n; }
+function draftDel(keys){ const K=new Set(keys); TD.m=TD.m.filter(x=>!K.has(normK(x))); }
+function openTeam(thenScope){
+  TD={name:state.team.name,m:state.team.m.slice(),thenScope:!!thenScope};
+  $("#tName").value=TD.name; $("#tSearch").value=""; $("#tPaste").value=""; renderTeamDlg();
+  const d=$("#teamDlg"); d.returnValue=""; if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
+}
+function renderTeamDlg(){
+  const q=normK($("#tSearch").value), A=dlgAsesores(), known=new Set(A.flatMap(keysOf));
+  const vis=A.filter(a=>!q||normK(a.n+" "+a.cods.join(" ")).includes(q));
+  const extra=TD.m.filter(x=>!known.has(normK(x))&&(!q||normK(x).includes(q)));
+  $("#tList").innerHTML=vis.map(a=>`<label class="mrow"><input type="checkbox" data-tn="${esc(a.n)}"${draftHas(a)?" checked":""}><span>${esc(a.n)}</span><span class="num">${esc(a.cods.join(", "))} · ${a.c} enc.</span></label>`).join("")
+    +extra.map(x=>`<label class="mrow extra"><input type="checkbox" data-tx="${esc(x)}" checked><b>${esc(x)}</b><span class="num">sin encuestas en el archivo</span></label>`).join("")
+    ||'<div class="empty" style="padding:8px">No hay asesores que coincidan. Sube un archivo o agrégalos abajo por nombre o clave.</div>';
+  const nIn=A.filter(draftHas).length;
+  $("#tCount").textContent=`${nIn} asesor${nIn!==1?"es":""} con encuestas${TD.m.length>nIn?` · ${extra.length||TD.m.length-nIn} sin encuestas`:""}`;
+}
 const ynTxt=v=>v===null||v===undefined?"":v?"Sí":"No";
 function fichaRows(r){
   const v=r.v.map(x=>x.x.replace(/\s+/g," ").trim()).join(" | ");
@@ -1261,14 +1297,18 @@ function fichaRows(r){
     ["Resuelto",ynTxt(r.res),"text"],["Ofrecimiento",r.of===null?"":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""),"text"],
     ["Motivo",r.motivo,"text"],["Tipo cliente",r.tipo,"text"],["Verbalización",v||"Sin verbalización","verb"]];
 }
-function teamNames(){ const s=new Set(DATA.map(r=>r.asesor)); state.team.forEach(n=>s.add(n)); return [...s].sort((a,b)=>a.localeCompare(b)); }
-function teamBase(rows){ return rows.filter(r=>state.team.has(r.asesor)&&(!state.tfocus||r.asesor===state.tfocus)); }
+function teamBase(rows){ return rows.filter(r=>inTeam(r)&&(!state.tfocus||r.asesor===state.tfocus)); }
 function teamFilter(rs){ return state.tv==="verb"?rs.filter(r=>r.v.length): state.tv==="det"?rs.filter(r=>r.nps!==null&&r.nps<=6): rs; }
 function teamGroups(rows){
-  const base=teamBase(rows), names=[...state.team].filter(n=>!state.tfocus||n===state.tfocus).sort((a,b)=>a.localeCompare(b));
-  return names.map(n=>{ const rs=base.filter(r=>r.asesor===n); const m=metrics(rs);
-    return {asesor:n, cod:[...new Set(rs.map(r=>r.cod).filter(Boolean))].join(", "), rows:rs, ...m, pa:rs.filter(isCandidate).length,
-      F:teamFilter(rs).slice().sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||""))}; });
+  const base=teamBase(rows), G=groups(base);
+  if(!state.tfocus){ // integrantes sin encuestas en el periodo también aparecen en el resumen
+    const hit=new Set(base.flatMap(r=>[normK(r.asesor),normK(r.cod)]));
+    state.team.m.forEach(x=>{ const k=normK(x); if(hit.has(k)) return;
+      const r0=DATA.find(r=>normK(r.asesor)===k||normK(r.cod)===k), name=r0?r0.asesor:x;
+      if(!G.some(g=>g.asesor===name)) G.push({asesor:name,cod:r0?r0.cod:"",rows:[],...metrics([])}); });
+  }
+  return G.map(g=>({...g, pa:g.rows.filter(isCandidate).length, F:teamFilter(g.rows).slice().sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||""))}))
+    .sort((a,b)=>a.asesor.localeCompare(b.asesor));
 }
 function fichaHTML(r){
   const k=r.v.length?r.id+"|0":r.id+"|nv";
@@ -1280,13 +1320,14 @@ function fichaHTML(r){
     <label class="vpick"><input type="checkbox" data-vk="${esc(k)}"${state.vsel.has(k)?" checked":""}> Seleccionar para aclaración</label></article>`;
 }
 function renderTeam(rows){
-  const names=teamNames(), counts=new Map(); DATA.forEach(r=>counts.set(r.asesor,(counts.get(r.asesor)||0)+r.v.length));
-  if(state.tfocus&&!state.team.has(state.tfocus)) state.tfocus="";
-  $("#teamChips").innerHTML=names.map(n=>`<button type="button" class="achip${DATA.some(r=>r.asesor===n)?"":" dim"}" data-tm="${esc(n)}" aria-pressed="${state.team.has(n)}"><span class="ck" aria-hidden="true">${state.team.has(n)?"✓":""}</span>${esc(n)} <b class="cnt">${counts.get(n)||0}</b></button>`).join("")||'<span class="empty" style="padding:0">Sube un archivo para ver a los asesores.</span>';
-  const tf=$("#teamFocus"); tf.innerHTML='<option value="">Todo el equipo</option>'+[...state.team].sort().map(n=>`<option value="${esc(n)}"${n===state.tfocus?" selected":""}>${esc(n)}</option>`).join("");
-  if(!state.team.size){ $("#teamInfo").textContent="Aún no has marcado a tu equipo"; $("#teamSum").innerHTML=""; $("#teamList").innerHTML='<div class="empty">Marca arriba a los integrantes de tu equipo. Se guardan en este navegador para la próxima vez.</div>'; return; }
+  const mine=[...new Set(DATA.filter(inTeam).map(r=>r.asesor))].sort((a,b)=>a.localeCompare(b));
+  if(state.tfocus&&!mine.includes(state.tfocus)) state.tfocus="";
+  $("#teamTitle").textContent=teamLabel();
+  $("#teamWho").textContent=TEAMK.size?`${state.team.m.length} integrante${state.team.m.length!==1?"s":""} configurado${state.team.m.length!==1?"s":""} · ${mine.length} con encuestas en el archivo`:"Aún no configuras tu equipo. Elige a tus asesores una vez y se recordarán en este navegador.";
+  $("#teamFocus").innerHTML='<option value="">Todo el equipo</option>'+mine.map(n=>`<option value="${esc(n)}"${n===state.tfocus?" selected":""}>${esc(n)}</option>`).join("");
+  if(!TEAMK.size){ $("#teamInfo").textContent=""; $("#teamSum").innerHTML=""; $("#teamList").innerHTML=""; return; }
   const G=teamGroups(rows), all=teamBase(rows), tm=metrics(all), nf=G.reduce((s,g)=>s+g.F.length,0);
-  $("#teamInfo").textContent=`${state.team.size} integrante${state.team.size>1?"s":""} · ${all.length} encuestas · ${nf} ficha${nf!==1?"s":""} a revisar`;
+  $("#teamInfo").textContent=`${all.length} encuestas · ${nf} ficha${nf!==1?"s":""} a revisar`;
   $("#teamSum").innerHTML=`<div class="tbl-wrap"><table class="sub tsum"><thead><tr><th>Asesor</th><th>Encuestas</th><th>tNPS</th><th>P / Pa / D</th><th>Verbalizaciones</th><th>Posibles aclaraciones</th></tr></thead><tbody>${
     G.map(g=>`<tr><td><b>${esc(g.asesor)}</b></td><td class="num">${g.n}</td><td><span class="pill ${band(g.tnps)}">${fmtT(g.tnps)}</span></td><td class="num">${g.P} / ${g.N} / ${g.D}</td><td class="num">${g.vc}</td><td>${g.pa?`<span class="chip warn">${g.pa}</span>`:"0"}</td></tr>`).join("")}
     ${G.length>1?`<tr class="tot"><td><b>Total equipo</b></td><td class="num">${tm.n}</td><td><span class="pill ${band(tm.tnps)}">${fmtT(tm.tnps)}</span></td><td class="num">${tm.P} / ${tm.N} / ${tm.D}</td><td class="num">${tm.vc}</td><td>${G.reduce((s,g)=>s+g.pa,0)}</td></tr>`:""}</tbody></table></div>`;
@@ -1297,11 +1338,10 @@ function renderTeam(rows){
   if(nf>state.teamN) html+=`<button type="button" class="btn more" id="teamMore">Ver más (${nf-state.teamN} restantes)</button>`;
   $("#teamList").innerHTML=html;
 }
-function toast6(t,bad){ const m=$("#teamMsg"); if(!m) return; m.textContent=t; m.style.color=bad?"var(--bad)":"var(--good)"; clearTimeout(toast6._t); toast6._t=setTimeout(()=>m.textContent="",5000); }
 const tvLabel=()=>state.tv==="verb"?"Con verbalización":state.tv==="det"?"Solo detractores":"Todas las encuestas";
-function teamFile(ext){ return `Mi_equipo_${state.tfocus?slug(state.tfocus)+"_":""}${periodSlug()}.${ext}`; }
+function teamFile(ext){ return `${slug(teamLabel())}_${state.tfocus?slug(state.tfocus)+"_":""}${periodSlug()}.${ext}`; }
 async function excelTeam(){
-  if(!state.team.size){ toast6("Marca primero a tu equipo.",true); return; }
+  if(!TEAMK.size){ toast6("Configura primero a tu equipo.",true); return; }
   const G=teamGroups(filtered()), all=teamBase(filtered()), tm=metrics(all);
   if(!all.length){ toast6("Tu equipo no tiene encuestas en el periodo.",true); return; }
   const sumAoa=[["Asesor","Clave","Encuestas","tNPS","Estatus","Promotores","Pasivos","Detractores","Sat. asesor","Tiempo espera","Verbalizaciones","Posibles aclaraciones"],
@@ -1315,7 +1355,7 @@ async function excelTeam(){
   // Resumen del equipo
   const ws0=wb.addWorksheet("Equipo",{views:[{showGridLines:false}]});
   ws0.columns=sumW.map(w=>({width:w}));
-  const t0=ws0.addRow([`Mi equipo · ${periodLabel()}`]); ws0.mergeCells(1,1,1,sumW.length); t0.height=32; t0.getCell(1).fill=xFill(XC.head); t0.getCell(1).font={bold:true,size:16,color:{argb:XC.headF}}; t0.getCell(1).alignment={vertical:"middle",indent:1};
+  const t0=ws0.addRow([`${teamLabel()} · ${periodLabel()}`]); ws0.mergeCells(1,1,1,sumW.length); t0.height=32; t0.getCell(1).fill=xFill(XC.head); t0.getCell(1).font={bold:true,size:16,color:{argb:XC.headF}}; t0.getCell(1).alignment={vertical:"middle",indent:1};
   const t1=ws0.addRow([`${cacName(all)} · Filtro de fichas: ${tvLabel()} · Meta tNPS ${meta()}`]); ws0.mergeCells(2,1,2,sumW.length); t1.getCell(1).font={italic:true,color:{argb:XC.secF}}; t1.getCell(1).fill=xFill(XC.sec);
   ws0.addRow([]);
   const hr=ws0.addRow(sumAoa[0]); hr.height=30; hr.eachCell(c=>{ c.fill=xFill(XC.head); c.font={bold:true,color:{argb:XC.headF}}; c.alignment={horizontal:"center",vertical:"middle",wrapText:true}; c.border=xBorder; });
@@ -1334,7 +1374,6 @@ async function excelTeam(){
     const h1=ws.getRow(1); h1.getCell(2).value=g.asesor; ws.mergeCells(1,2,1,lastCol); h1.height=30; h1.getCell(2).fill=xFill(XC.head); h1.getCell(2).font={bold:true,size:15,color:{argb:XC.headF}}; h1.getCell(2).alignment={vertical:"middle",indent:1};
     const h2=ws.getRow(2); h2.getCell(2).value=`${g.cod?"Clave "+g.cod+" · ":""}tNPS ${fmtT(g.tnps)} · ${g.n} encuestas (${g.P} P / ${g.N} Pa / ${g.D} D) · ${g.vc} verbalizaciones · ${periodLabel()} · ${tvLabel()}`;
     ws.mergeCells(2,2,2,lastCol); h2.getCell(2).fill=xFill(XC.sec); h2.getCell(2).font={bold:true,color:{argb:XC.secF}}; h2.getCell(2).alignment={vertical:"middle",indent:1}; h2.height=20;
-    const b=palTnps(g.tnps);
     if(!g.F.length){ const r=ws.getRow(4); r.getCell(2).value="Sin encuestas con este filtro en el periodo."; r.getCell(2).font={italic:true,color:{argb:XC.grayF}}; return; }
     let top=4;
     for(let i=0;i<g.F.length;i+=PER){
@@ -1366,7 +1405,7 @@ async function excelTeam(){
 function drawTeam(ctx,rows){
   const W=1200, G=teamGroups(rows), all=teamBase(rows), tm=metrics(all), MAXF=30; let y=0, drawn=0;
   ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,90000);
-  headerDraw(ctx,W,state.tfocus?state.tfocus:"Mi equipo",`Verbalizaciones · ${cacName(all)} · ${tvLabel()}`,periodLabel()); y=146;
+  headerDraw(ctx,W,state.tfocus?state.tfocus:teamLabel(),`Verbalizaciones · ${cacName(all)} · ${tvLabel()}`,periodLabel()); y=146;
   // resumen
   const rh=40; rr(ctx,40,y,W-80,44+(G.length+(G.length>1?1:0))*rh+8,12,C.card);
   [["Asesor",60,"left"],["Encuestas",620,"right"],["tNPS",720,"center"],["P / Pa / D",860,"center"],["Verbal.",990,"right"],["Aclarac.",1130,"right"]].forEach(([l,x,al])=>tx(ctx,l.toUpperCase(),x,y+28,FB(600,12),C.ink3,al)); y+=44;
@@ -1406,7 +1445,7 @@ function drawTeam(ctx,rows){
   return y;
 }
 async function imgTeam(){
-  if(!state.team.size){ toast6("Marca primero a tu equipo.",true); return; }
+  if(!TEAMK.size){ toast6("Configura primero a tu equipo.",true); return; }
   const rows=filtered(); if(!teamBase(rows).length){ toast6("Tu equipo no tiene encuestas en el periodo.",true); return; }
   const blob=await makePng(ctx=>drawTeam(ctx,rows)); await saveFile(teamFile("png"),blob,toast6);
 }
@@ -1440,8 +1479,22 @@ async function copiarCorreo(){
 $("#pick").onclick=()=>$("#file").click();
 $("#vchips").addEventListener("click",e=>{ const b=e.target.closest("[data-va]"); if(!b) return; const n=b.dataset.va;
   if(!n) state.vAses.clear(); else state.vAses.has(n)?state.vAses.delete(n):state.vAses.add(n); state.feedN=30; render(); });
-$("#teamChips").addEventListener("click",e=>{ const b=e.target.closest("[data-tm]"); if(!b) return; const n=b.dataset.tm; state.team.has(n)?state.team.delete(n):state.team.add(n); saveTeam(); state.teamN=24; render(); });
-$("#teamClear").onclick=()=>{ state.team.clear(); state.tfocus=""; saveTeam(); render(); };
+document.querySelectorAll("[data-open-team]").forEach(b=>b.addEventListener("click",()=>openTeam(false)));
+document.querySelectorAll("[data-sc]").forEach(b=>b.addEventListener("click",()=>setScope(b.dataset.sc)));
+$("#tSearch").addEventListener("input",renderTeamDlg);
+$("#tList").addEventListener("change",e=>{ const t=e.target;
+  if(t.dataset.tn){ const a=dlgAsesores().find(x=>x.n===t.dataset.tn); if(!a) return; if(t.checked) draftAdd([a.n]); else draftDel(keysOf(a)); }
+  else if(t.dataset.tx&&!t.checked) draftDel([normK(t.dataset.tx)]);
+  renderTeamDlg(); });
+$("#tAllVis").onclick=()=>{ $("#tList").querySelectorAll("[data-tn]").forEach(i=>{ if(!i.checked) draftAdd([i.dataset.tn]); }); renderTeamDlg(); };
+$("#tNone").onclick=()=>{ TD.m=[]; renderTeamDlg(); };
+$("#tAdd").onclick=()=>{ const n=draftAdd($("#tPaste").value.split(/[\n\t,;]+/)); $("#tPaste").value=""; renderTeamDlg(); toastT(n?`${n} agregado${n>1?"s":""}.`:"No había nombres nuevos.",!n); };
+$("#tCopy").onclick=async()=>{ const t=TD.m.join("\n"); if(!t){ toastT("La lista está vacía.",true); return; }
+  try{ await navigator.clipboard.writeText(t); toastT("Lista copiada. Pégala en “Agregar” en otro navegador."); }catch(e){ $("#tPaste").value=t; $("#tPaste").select(); toastT("Copia el texto del cuadro de arriba."); } };
+$("#teamForm").addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT") e.preventDefault(); });
+$("#teamDlg").addEventListener("close",()=>{ const d=$("#teamDlg"); if(d.returnValue!=="ok"||!TD) return;
+  state.team={name:$("#tName").value.replace(/\s+/g," ").trim(),m:TD.m.slice()}; saveTeam(); teamKeys(); state.tfocus=""; state.teamN=24;
+  if(TD.thenScope&&TEAMK.size) setScope("team"); else if(!TEAMK.size&&state.scope==="team") setScope("all"); else { state.vAses.clear(); render(); } });
 $("#teamFocus").addEventListener("change",e=>{ state.tfocus=e.target.value; state.teamN=24; render(); });
 document.querySelectorAll("[data-tv]").forEach(b=>b.addEventListener("click",()=>{ state.tv=b.dataset.tv; document.querySelectorAll("[data-tv]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); state.teamN=24; render(); }));
 $("#teamList").addEventListener("click",e=>{ if(e.target.id==="teamMore"){ state.teamN+=24; render(); } });
@@ -1458,7 +1511,8 @@ const drop=$("#drop");
 drop.addEventListener("drop",e=>loadFiles([...e.dataTransfer.files]));
 ["fTipo","fMotivo","fBuscar","fMeta"].forEach(id=>$("#"+id).addEventListener("input",()=>{state.feedN=30; render();}));
 ["fDesde","fHasta"].forEach(id=>$("#"+id).addEventListener("input",()=>{ const p=$("#fPer"); const a=$("#fDesde").value,b=$("#fHasta").value;
-  const m=a.slice(0,7); p.value=(a===m+"-01"&&b===lastDay(m)&&[...p.options].some(o=>o.value===m))?m:"custom"; state.feedN=30; render(); }));
+  const m=a.slice(0,7), ds=DATA.map(r=>r.fecha.slice(0,10)).filter(Boolean).sort();
+  p.value=(a===ds[0]&&b===ds[ds.length-1])?"all":(a===m+"-01"&&b===lastDay(m)&&[...p.options].some(o=>o.value===m))?m:"custom"; state.feedN=30; render(); }));
 $("#fPer").addEventListener("change",()=>{ applyPer(); state.feedN=30; render(); });
 document.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ state.g=b.dataset.g; document.querySelectorAll("[data-g]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); render(); }));
 $("#feed").addEventListener("click",e=>{ if(e.target.id==="feedMore"){ state.feedN+=30; render(); } });
@@ -1478,6 +1532,8 @@ $("#achips").addEventListener("click",e=>{const b=e.target.closest("[data-sel]")
 document.querySelectorAll("[data-vf]").forEach(b=>b.addEventListener("click",()=>{ state.vf=b.dataset.vf; document.querySelectorAll("[data-vf]").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); render(); }));
 try{ const m=localStorage.getItem("tnps-meta"); if(m) $("#fMeta").value=m; }catch(e){}
 $("#fMeta").addEventListener("change",()=>{ try{ localStorage.setItem("tnps-meta",$("#fMeta").value); }catch(e){} });
+state.team=loadTeam(); teamKeys();
+try{ if(localStorage.getItem("verbalizaciones-alcance")==="team"&&TEAMK.size){ state.scope="team"; document.querySelectorAll("[data-sc]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.sc==="team"))); } }catch(e){}
 fillPer(); resetDates(); fillSelects(); render();
 </script>
 
