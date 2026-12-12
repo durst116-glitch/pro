@@ -7,8 +7,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>function libAlt(u){ var s=document.createElement("script"); s.src=u; document.head.appendChild(s); }</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" onerror="libAlt('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" onerror="libAlt('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js')"></script>
 <style>
 /* Layout: light theme only. Control bar → KPI strip → asesores table → hours + verbalizaciones → detalle por asesor (selector) */
 :root{
@@ -746,6 +747,7 @@ async function excelGeneral(){
   }
   B.add(B.sheet(encuestasAoa(rows,true),[11,9,32,10,10,10,10,10,10,10,10,10,10,10,10,9,11,36,12,50,20]),"Encuestas");
   B.add(B.sheet(verbAoa(rows,true),[11,9,9,32,10,10,16,60,30,36]),"Verbalizaciones");
+  B.fichas("Fichas con verbalización",`Fichas con verbalización · ${state.scope==="team"?teamLabel():cac}`,`${periodLabel()} · Meta tNPS ${meta()}`,fichasOf(rows.filter(r=>r.v.length)));
   const buf=await B.buf();
   await saveFile(`tNPS_${genSlug()}_${periodSlug()}.xlsx`,new Blob([buf]),toast);
 }
@@ -761,6 +763,7 @@ async function excelAsesor(){
   if(ev.length>1) B.add(B.sheet([[g==="mes"?"Mes":g==="sem"?"Semana":"Día","Encuestas","tNPS","Promotores","Pasivos","Detractores"],...ev.map(([k,rs])=>{ const m=metrics(rs); return [labOf(k,g),m.n,r0(m.tnps),m.P,m.N,m.D]; })],[14,10,8,10,8,10]),"Evolución");
   B.add(B.sheet(encuestasAoa(a.rows,false),[11,9,10,10,10,10,10,10,10,10,10,10,10,9,11,36,12,50,20]),"Encuestas");
   B.add(B.sheet(verbAoa(a.rows,false),[11,9,9,10,10,16,60,30,36]),"Verbalizaciones");
+  B.fichas("Fichas",a.asesor,`${a.cod?"Clave "+a.cod+" · ":""}${cac} · tNPS ${fmtT(a.tnps)} · ${a.n} encuestas · ${periodLabel()}`,fichasOf(a.rows));
   const buf=await B.buf();
   await saveFile(`tNPS_${slug(a.asesor)}_${periodSlug()}.xlsx`,new Blob([buf]),toast2);
 }
@@ -1035,10 +1038,58 @@ function xResumen(wb,name,aoa,widths){
   return ws;
 }
 function makeBook(){
+  const used=new Set(), uniq=n=>{ let b=String(n||"Hoja").replace(/[\\\/?*\[\]:]/g," ").replace(/\s+/g," ").trim().slice(0,31)||"Hoja", x=b, i=2; while(used.has(x.toLowerCase())){ x=b.slice(0,27)+" "+i++; } used.add(x.toLowerCase()); return x; };
   if(window.ExcelJS){ const wb=new ExcelJS.Workbook(); wb.creator="Tablero tNPS CAC"; wb.created=new Date();
-    return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>(name==="Resumen"?xResumen:xTable)(wb,name,s.aoa,s.w), buf:async()=>await wb.xlsx.writeBuffer(), wb}; }
+    return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>(name==="Resumen"?xResumen:xTable)(wb,uniq(name),s.aoa,s.w), fichas:(name,t,sub,list)=>xFichas(wb,uniq(name),t,sub,list), uniq, buf:async()=>await wb.xlsx.writeBuffer(), wb}; }
   const wb=XLSX.utils.book_new();
-  return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>XLSX.utils.book_append_sheet(wb,sheet(s.aoa,s.w),name), buf:async()=>XLSX.write(wb,{bookType:"xlsx",type:"array"}), wb:null};
+  return {sheet:(aoa,w)=>({aoa,w}), add:(s,name)=>XLSX.utils.book_append_sheet(wb,sheet(s.aoa,s.w),uniq(name)), fichas:(name,t,sub,list)=>XLSX.utils.book_append_sheet(wb,aoaFichas(t,sub,list),uniq(name)), uniq, buf:async()=>XLSX.write(wb,{bookType:"xlsx",type:"array"}), wb:null};
+}
+/* Fichas en Excel: una tarjeta por encuesta, 3 por fila (igual que en pantalla) */
+const FPER=3, fichasOf=list=>[...new Map(list.map(r=>[r.id,r])).values()].sort((p,q)=>(q.fecha||"").localeCompare(p.fecha||""));
+function xFichas(wb,name,title,sub,list){
+  const ws=wb.addWorksheet(name,{views:[{showGridLines:false}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const cols=[{width:2}]; for(let k=0;k<FPER;k++){ cols.push({width:26},{width:36}); if(k<FPER-1) cols.push({width:3}); } ws.columns=cols;
+  const lastCol=cols.length;
+  const h1=ws.getRow(1); h1.getCell(2).value=title; ws.mergeCells(1,2,1,lastCol); h1.height=30; h1.getCell(2).fill=xFill(XC.head); h1.getCell(2).font={bold:true,size:15,color:{argb:XC.headF}}; h1.getCell(2).alignment={vertical:"middle",indent:1};
+  const h2=ws.getRow(2); h2.getCell(2).value=sub; ws.mergeCells(2,2,2,lastCol); h2.getCell(2).fill=xFill(XC.sec); h2.getCell(2).font={bold:true,color:{argb:XC.secF}}; h2.getCell(2).alignment={vertical:"middle",indent:1,wrapText:true}; h2.height=20;
+  if(!list.length){ const r=ws.getRow(4); r.getCell(2).value="Sin encuestas con este filtro en el periodo."; r.getCell(2).font={italic:true,color:{argb:XC.grayF}}; return ws; }
+  let top=4;
+  for(let i=0;i<list.length;i+=FPER){
+    const band3=list.slice(i,i+FPER), nrows=fichaRows(band3[0]).length;
+    band3.forEach((r,k)=>{
+      const lc=2+k*3, vc=lc+1;
+      const hc=ws.getRow(top).getCell(lc); ws.mergeCells(top,lc,top,vc);
+      hc.value=`${r.asesor}   ·   ${fichaHead(r)}`; hc.fill=xFill(XC.dark); hc.font={bold:true,color:{argb:XC.headF}}; hc.alignment={horizontal:"center",vertical:"middle",wrapText:true};
+      fichaRows(r).forEach(([l,v,kind],j)=>{
+        const row=ws.getRow(top+1+j), a=row.getCell(lc), c=row.getCell(vc);
+        a.value=l; a.fill=xFill(XC.head); a.font={bold:true,color:{argb:XC.headF}}; a.alignment={horizontal:"center",vertical:"middle",wrapText:true}; a.border={top:{style:"thin",color:{argb:"FFFFFFFF"}},bottom:{style:"thin",color:{argb:"FFFFFFFF"}}};
+        c.value=(v===""||v===null||v===undefined)?null:v; c.border=xBorder;
+        if(kind==="score"){ c.alignment={horizontal:"center",vertical:"middle"}; const p=palScore(v); if(p){ c.fill=xFill(p[0]); c.font={bold:true,size:12,color:{argb:p[1]}}; } }
+        else if(kind==="cat"){ c.alignment={horizontal:"center",vertical:"middle"}; xPaint(c,palText(v)); }
+        else if(kind==="verb"){ c.alignment={vertical:"top",wrapText:true}; c.font={italic:!r.v.length,color:{argb:r.v.length?XC.dark:XC.grayF}}; if(r.v.length&&r.nps!==null&&r.nps<=6) c.fill=xFill(XC.bad); }
+        else { c.alignment={vertical:"middle",wrapText:true}; if(l==="Resuelto"&&v==="No") xPaint(c,[XC.bad,XC.badF]); }
+      });
+    });
+    for(let j=0;j<=nrows;j++){ const row=ws.getRow(top+j); if(j===0){ row.height=34; continue; }
+      const isVerb=j===nrows; let h=20;
+      band3.forEach(r=>{ const v=fichaRows(r)[j-1][1]; const len=String(v??"").length; h=Math.max(h,Math.min(isVerb?260:48,Math.ceil(len/(isVerb?36:40))*15+6)); });
+      row.height=h; }
+    top+=nrows+3;
+  }
+  return ws;
+}
+function aoaFichas(title,sub,list){ // respaldo sin formato (si no carga ExcelJS): mismo acomodo de tarjetas
+  const aoa=[[null,title],[null,sub],[]], merges=[], set=(r,c,v)=>{ while(aoa.length<=r) aoa.push([]); aoa[r][c]=v; };
+  if(!list.length) set(3,1,"Sin encuestas con este filtro en el periodo.");
+  let top=3;
+  for(let i=0;i<list.length;i+=FPER){
+    const band3=list.slice(i,i+FPER), nrows=fichaRows(band3[0]).length;
+    band3.forEach((r,k)=>{ const lc=1+k*3; set(top,lc,`${r.asesor} · ${fichaHead(r)}`); merges.push({s:{r:top,c:lc},e:{r:top,c:lc+1}});
+      fichaRows(r).forEach(([l,v],j)=>{ set(top+1+j,lc,l); set(top+1+j,lc+1,v===""||v===undefined?null:v); }); });
+    top+=nrows+3; set(top-1,0,null);
+  }
+  const ws=XLSX.utils.aoa_to_sheet(aoa); const cols=[{wch:2}]; for(let k=0;k<FPER;k++){ cols.push({wch:26},{wch:36}); if(k<FPER-1) cols.push({wch:3}); }
+  ws["!cols"]=cols; ws["!merges"]=merges; return ws;
 }
 /* Excel para aclaración */
 function rubroNivel(v){ return typeof v!=="number"?"Sin respuesta": v>=9?"Alto (9-10)": v>=7?"Medio (7-8)":"Bajo (0-6)"; }
@@ -1052,7 +1103,8 @@ async function excelAclaracion(){
     ...items.map(({r,v})=>{ const rm=new Map(rubrosOf(r)); return [r.id,r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),r.asesor,r.cod,r.pv?"CAC "+r.pv:cac,r.tipo,r.motivo,r.rt||(r.res===null?"":r.res?"Sí":"No"),
       r.of===null?"":(r.of?"Sí":"No")+(prodClean(r.prod)?" · "+prodClean(r.prod):""),v.t,v.x.replace(/\s+/g," ").trim(),v.tema,...rubLabels.map(l=>rm.has(l)?rm.get(l):null)]; })];
   const flatW=[20,11,9,9,30,10,18,11,30,30,24,18,60,30,...rubLabels.map(()=>14)];
-  if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(flat,flatW),"Detalle"); await saveFile(fname,new Blob([await B.buf()]),toast3); return; }
+  const fl=fichasOf(items.map(x=>x.r)), fT1=G.length>1?`Fichas para aclaración · ${G.length} asesores`:`Fichas para aclaración · ${G[0].a.asesor}`, fS=`${cac} · ${fl.length} encuesta${fl.length>1?"s":""} · Generado ${fDate(nowIso())}`;
+  if(!window.ExcelJS){ const B=makeBook(); B.fichas("Fichas",fT1,fS,fl); B.add(B.sheet(flat,flatW),"Detalle"); await saveFile(fname,new Blob([await B.buf()]),toast3); return; }
   const wb=new ExcelJS.Workbook(); wb.creator="Tablero tNPS CAC"; wb.created=new Date();
   const ws=wb.addWorksheet("Aclaración",{views:[{showGridLines:false}],pageSetup:{orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
   ws.columns=[{width:38},{width:20},{width:46}];
@@ -1108,6 +1160,7 @@ async function excelAclaracion(){
   add([]).height=10;
   const ft=add(["Escala 0 a 10 · Alto 9–10 (verde) · Medio 7–8 (amarillo) · Bajo 0–6 (rojo) · Recomendación: 9–10 promotor, 7–8 pasivo, 0–6 detractor · Fuente: Qualtrics"]);
   ws.mergeCells(ft.number,1,ft.number,3); ft.getCell(1).font={italic:true,size:9,color:{argb:XC.grayF}}; ft.getCell(1).alignment={wrapText:true}; ft.height=28;
+  xFichas(wb,"Fichas",fT1,fS,fl);
   xTable(wb,"Detalle",flat,flatW);
   await saveFile(fname,new Blob([await wb.xlsx.writeBuffer()]),toast3);
 }
@@ -1154,6 +1207,7 @@ async function excelVerbReport(G,say){
   const rows=[["Asesor","Clasificación","Fecha","Hora atención","Hora respuesta","Recomendación","Categoría","Sat. asesor","Tiempo espera","Resuelto","Motivo","Tipo cliente","Pregunta","Verbalización","Tema","ID respuesta","Acción / compromiso"],
     ...G.flatMap(({a,V})=>V.map(({r,v,opp})=>[a.asesor,opp?"Área de oportunidad":"Reconocimiento / neutral",r.fecha.slice(0,10),fT(r.fecha),fT(r.resp),r.nps,npsCat(r.nps)||"",r.q5,r.esp,r.res===null?"":r.res?"Sí":"No",r.motivo,r.tipo,v.t,v.x.replace(/\s+/g," ").trim(),v.tema,r.id,""]))];
   B.add(B.sheet(rows,[30,24,11,9,9,10,10,9,9,8,32,12,18,70,30,20,40]),"Verbalizaciones");
+  G.forEach(({a,V})=>{ if(V.length) B.fichas(G.length===1?"Fichas":a.asesor,a.asesor,`${a.cod?"Clave "+a.cod+" · ":""}tNPS ${fmtT(a.tnps)} · ${V.length} verbalizaciones · ${periodLabel()}`,fichasOf(V.map(x=>x.r))); });
   await saveFile(repName(G,"xlsx"),new Blob([await B.buf()]),say);
 }
 function drawVerbReport(ctx,G){
@@ -1340,6 +1394,7 @@ function renderTeam(rows){
   if(nf>state.teamN) html+=`<button type="button" class="btn more" id="teamMore">Ver más (${nf-state.teamN} restantes)</button>`;
   $("#teamList").innerHTML=html;
 }
+const teamSub=g=>`${g.cod?"Clave "+g.cod+" · ":""}tNPS ${fmtT(g.tnps)} · ${g.n} encuestas (${g.P} P / ${g.N} Pa / ${g.D} D) · ${g.vc} verbalizaciones · ${periodLabel()} · ${tvLabel()}`;
 const tvLabel=()=>state.tv==="verb"?"Con verbalización":state.tv==="det"?"Solo detractores":"Todas las encuestas";
 function teamFile(ext){ return `${slug(teamLabel())}_${state.tfocus?slug(state.tfocus)+"_":""}${periodSlug()}.${ext}`; }
 async function excelTeam(){
@@ -1352,7 +1407,7 @@ async function excelTeam(){
   const sumW=[34,10,10,8,18,11,9,11,11,12,15,20];
   const flat=[["Asesor","Clave",...fichaRows(all[0]).map(x=>x[0]),"ID respuesta"],...G.flatMap(g=>g.F.map(r=>[g.asesor,r.cod,...fichaRows(r).map(x=>x[1]===""?null:x[1]),r.id]))];
   const flatW=[30,10,12,9,9,12,11,10,10,10,10,12,12,12,12,12,9,14,30,12,70,20];
-  if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(sumAoa,sumW),"Equipo"); B.add(B.sheet(flat,flatW),"Fichas"); await saveFile(teamFile("xlsx"),new Blob([await B.buf()]),toast6); return; }
+  if(!window.ExcelJS){ const B=makeBook(); B.add(B.sheet(sumAoa,sumW),"Equipo"); G.forEach(g=>B.fichas(g.asesor,g.asesor,teamSub(g),g.F)); B.add(B.sheet(flat,flatW),"Todas las fichas"); await saveFile(teamFile("xlsx"),new Blob([await B.buf()]),toast6); return; }
   const wb=new ExcelJS.Workbook(); wb.creator="Verbalizaciones"; wb.created=new Date();
   // Resumen del equipo
   const ws0=wb.addWorksheet("Equipo",{views:[{showGridLines:false}]});
@@ -1365,43 +1420,11 @@ async function excelTeam(){
     row.eachCell({includeEmpty:true},(c,col)=>{ c.border=xBorder; c.alignment={vertical:"middle",horizontal:col<=2?"left":"center",indent:col<=2?1:0}; if(i%2===1) c.fill=xFill(XC.zebra); if(tot){ c.fill=xFill(XC.label); c.font={bold:true}; } if(typeof c.value==="number"&&!Number.isInteger(c.value)) c.numFmt="0.0"; });
     xPaint(row.getCell(4),palTnps(r[3])); xPaint(row.getCell(5),palText(r[4])); xPaint(row.getCell(9),palScore(r[8])); xPaint(row.getCell(10),palScore(r[9]));
     if(r[11]>0) xPaint(row.getCell(12),[XC.warn,XC.warnF]); });
-  // Una hoja por asesor con fichas (3 por fila)
-  const used=new Set(["Equipo","Fichas"]);
-  const sheetName=n=>{ let b=n.replace(/[\\\/?*\[\]:]/g," ").replace(/\s+/g," ").trim().slice(0,31)||"Asesor", s=b, i=2; while(used.has(s)){ s=b.slice(0,28)+" "+i++; } used.add(s); return s; };
-  const PER=3, LW=26, VW=36;
-  G.forEach(g=>{
-    const ws=wb.addWorksheet(sheetName(g.asesor),{views:[{showGridLines:false}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
-    const cols=[{width:2}]; for(let k=0;k<PER;k++){ cols.push({width:LW},{width:VW}); if(k<PER-1) cols.push({width:3}); } ws.columns=cols;
-    const lastCol=cols.length;
-    const h1=ws.getRow(1); h1.getCell(2).value=g.asesor; ws.mergeCells(1,2,1,lastCol); h1.height=30; h1.getCell(2).fill=xFill(XC.head); h1.getCell(2).font={bold:true,size:15,color:{argb:XC.headF}}; h1.getCell(2).alignment={vertical:"middle",indent:1};
-    const h2=ws.getRow(2); h2.getCell(2).value=`${g.cod?"Clave "+g.cod+" · ":""}tNPS ${fmtT(g.tnps)} · ${g.n} encuestas (${g.P} P / ${g.N} Pa / ${g.D} D) · ${g.vc} verbalizaciones · ${periodLabel()} · ${tvLabel()}`;
-    ws.mergeCells(2,2,2,lastCol); h2.getCell(2).fill=xFill(XC.sec); h2.getCell(2).font={bold:true,color:{argb:XC.secF}}; h2.getCell(2).alignment={vertical:"middle",indent:1}; h2.height=20;
-    if(!g.F.length){ const r=ws.getRow(4); r.getCell(2).value="Sin encuestas con este filtro en el periodo."; r.getCell(2).font={italic:true,color:{argb:XC.grayF}}; return; }
-    let top=4;
-    for(let i=0;i<g.F.length;i+=PER){
-      const band3=g.F.slice(i,i+PER), nrows=fichaRows(band3[0]).length;
-      band3.forEach((r,k)=>{
-        const lc=2+k*3, vc=lc+1, rows=fichaRows(r);
-        const hc=ws.getRow(top).getCell(lc); ws.mergeCells(top,lc,top,vc);
-        hc.value=`${r.asesor}   ·   ${fichaHead(r)}`; hc.fill=xFill(XC.dark); hc.font={bold:true,color:{argb:XC.headF}}; hc.alignment={horizontal:"center",vertical:"middle"};
-        rows.forEach(([l,v,kind],j)=>{
-          const row=ws.getRow(top+1+j), a=row.getCell(lc), c=row.getCell(vc);
-          a.value=l; a.fill=xFill(XC.head); a.font={bold:true,color:{argb:XC.headF}}; a.alignment={horizontal:"center",vertical:"middle",wrapText:true}; a.border={top:{style:"thin",color:{argb:"FFFFFFFF"}},bottom:{style:"thin",color:{argb:"FFFFFFFF"}}};
-          c.value=(v===""||v===null||v===undefined)?null:v; c.border=xBorder;
-          if(kind==="score"){ c.alignment={horizontal:"center",vertical:"middle"}; const p=palScore(v); if(p){ c.fill=xFill(p[0]); c.font={bold:true,size:12,color:{argb:p[1]}}; } }
-          else if(kind==="cat"){ c.alignment={horizontal:"center",vertical:"middle"}; xPaint(c,palText(v)); }
-          else if(kind==="verb"){ c.alignment={vertical:"top",wrapText:true}; c.font={italic:!r.v.length,color:{argb:r.v.length?XC.dark:XC.grayF}}; if(r.v.length&&r.nps!==null&&r.nps<=6) c.fill=xFill(XC.bad); }
-          else { c.alignment={vertical:"middle",wrapText:true}; if(l==="Resuelto"&&v==="No") xPaint(c,[XC.bad,XC.badF]); }
-        });
-      });
-      for(let j=0;j<=nrows;j++){ const row=ws.getRow(top+j); if(j===0){ row.height=20; continue; }
-        const isVerb=j===nrows; let h=20;
-        band3.forEach(r=>{ const v=fichaRows(r)[j-1][1]; const len=String(v??"").length; const per=isVerb?36:40; h=Math.max(h,Math.min(isVerb?260:48,Math.ceil(len/per)*15+6)); });
-        row.height=h; }
-      top+=nrows+3;
-    }
-  });
-  xTable(wb,"Fichas",flat,flatW);
+  // Una hoja por asesor con sus fichas
+  const used=new Set(["equipo","todas las fichas"]);
+  const sheetName=n=>{ let b=n.replace(/[\\\/?*\[\]:]/g," ").replace(/\s+/g," ").trim().slice(0,31)||"Asesor", x=b, i=2; while(used.has(x.toLowerCase())){ x=b.slice(0,27)+" "+i++; } used.add(x.toLowerCase()); return x; };
+  G.forEach(g=>xFichas(wb,sheetName(g.asesor),g.asesor,teamSub(g),g.F));
+  xTable(wb,"Todas las fichas",flat,flatW);
   await saveFile(teamFile("xlsx"),new Blob([await wb.xlsx.writeBuffer()]),toast6);
 }
 function drawTeam(ctx,rows){
