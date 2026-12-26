@@ -310,6 +310,9 @@
                         <input type="number" id="mapaLadoIzq" min="0" class="w-14 border border-gray-300 rounded px-1 py-1 text-sm text-center font-bold" onchange="cambiarLadosMapa()">
                         <label class="text-xs font-semibold text-gray-600" title="Ventanillas en el lado derecho (hacia la entrada)">Lado der.</label>
                         <input type="number" id="mapaLadoDer" min="0" class="w-14 border border-gray-300 rounded px-1 py-1 text-sm text-center font-bold" onchange="cambiarLadosMapa()">
+                        <label class="flex items-center gap-1 text-xs font-semibold text-gray-600 cursor-pointer" title="Ver el plano desde detrás de las ventanillas (girado 180°)">
+                            <input type="checkbox" id="mapaGiradoCheck" onchange="mapaGirado = this.checked; renderizarMapa(); guardarMemoria();" class="w-4 h-4"> Vista desde ventanillas
+                        </label>
                     </div>
                     <div class="flex gap-2">
                         <button onclick="descargarMapaPNG()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded font-bold text-sm">Descargar imagen</button>
@@ -336,7 +339,8 @@
         let totalVentanillas = 22; 
         let ventanillasBloqueadas = new Set();
         let etiquetasVentanillas = {};
-        let mapaLados = { izq: null, der: null }; // ventanillas en cada brazo de la U (null = automático) // { numero: "texto a mostrar en lugar de Mantenimiento" }
+        let mapaLados = { izq: null, der: null };
+        let mapaGirado = true; // vista desde detrás de las ventanillas (plano girado 180°) // ventanillas en cada brazo de la U (null = automático) // { numero: "texto a mostrar en lugar de Mantenimiento" }
         function etiquetaVentanilla(v) {
             const t = etiquetasVentanillas[v];
             return (t && String(t).trim()) ? String(t).trim() : 'Mantenimiento';
@@ -395,7 +399,7 @@
                 asesoresInactivos: Array.from(asesoresInactivos),
                 equiposAsignados, zonasRangos,
                 mesSelect: document.getElementById('mesSelect') ? document.getElementById('mesSelect').value : '',
-                mapaLados,
+                mapaLados, mapaGirado,
                 imprimirAdmin: document.getElementById('checkImprimirAdmin') ? document.getElementById('checkImprimirAdmin').checked : true
             };
             localStorage.setItem('SmartRolState_v8', JSON.stringify(dataState));
@@ -419,6 +423,7 @@
                     ventanillasBloqueadas = new Set(data.ventanillasBloqueadas || []);
                     etiquetasVentanillas = data.etiquetasVentanillas || {};
                     mapaLados = data.mapaLados || { izq: null, der: null };
+                    mapaGirado = data.mapaGirado !== undefined ? !!data.mapaGirado : true;
                     reglasSeparacion = data.reglasSeparacion || [];
                     ventanillasFijas = data.ventanillasFijas || [];
                     asesoresInactivos = new Set(data.asesoresInactivos || []);
@@ -1224,6 +1229,7 @@
             sel.innerHTML = `<option value="fija">Distribución fija</option>` + dataResultante.fechas.map((f, i) => `<option value="${i}">${nombresDiaLargo[f.getDay()]} ${f.getDate()}</option>`).join('');
             sel.value = (previo !== '' && Array.from(sel.options).some(o => o.value === previo)) ? previo : 'fija';
             sincronizarLadosMapa();
+            document.getElementById('mapaGiradoCheck').checked = mapaGirado;
             renderizarMapa();
             document.getElementById('modalMapa').classList.remove('hidden-step');
         }
@@ -1256,7 +1262,18 @@
             const modoFijo = d === 'fija';
             const f = modoFijo ? null : dataResultante.fechas[d];
             const corto = (n) => formatearNombreSup(n);
-            const T = (x, y, txt, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 10}" font-weight="${o.weight || 700}" fill="${o.fill || '#0f172a'}" text-anchor="${o.anchor || 'middle'}"${o.italic ? ' font-style="italic"' : ''}${o.spacing ? ` letter-spacing="${o.spacing}"` : ''}>${escXML(txt)}</text>`;
+            const girar = !!mapaGirado;
+            let rotTxt = false; // true mientras se dibuja el edificio girado
+            const ordenLineas = (lineas) => girar ? lineas.slice().reverse() : lineas;
+            const T = (x, y, txt, o = {}) => {
+                const size = o.size || 10;
+                let anchor = o.anchor || 'middle', tr = '';
+                if (rotTxt) {
+                    if (anchor === 'start') anchor = 'end'; else if (anchor === 'end') anchor = 'start';
+                    tr = ` transform="rotate(180 ${x} ${(y - size * 0.35).toFixed(2)})"`;
+                }
+                return `<text x="${x}" y="${y}"${tr} font-size="${size}" font-weight="${o.weight || 700}" fill="${o.fill || '#0f172a'}" text-anchor="${anchor}"${o.italic ? ' font-style="italic"' : ''}${o.spacing ? ` letter-spacing="${o.spacing}"` : ''}>${escXML(txt)}</text>`;
+            };
 
             // Estado de una ventanilla para el día
             const infoVentanilla = (v) => {
@@ -1278,7 +1295,10 @@
             };
             const estiloTexto = (inf) => inf.tipo === 'mant' ? { fill: '#dc2626' } : inf.tipo === 'cerrada' ? { fill: '#94a3b8', italic: true } : inf.tipo === 'prestado' ? { fill: '#0369a1', italic: true } : { fill: '#0f172a' };
             const avatar = (cx, cy, inf, pal) => {
-                if (inf.tipo === 'mant') return `<polygon points="${cx},${cy - 13} ${cx - 11},${cy + 11} ${cx + 11},${cy + 11}" fill="#f97316" stroke="#9a3412" stroke-width="1"/><rect x="${cx - 6}" y="${cy - 1}" width="12" height="4" fill="#ffffff"/>`;
+                if (inf.tipo === 'mant') {
+                    const g = girar ? -1 : 1;
+                    return `<polygon points="${cx},${cy - 13 * g} ${cx - 11},${cy + 11 * g} ${cx + 11},${cy + 11 * g}" fill="#f97316" stroke="#9a3412" stroke-width="1"/><rect x="${cx - 6}" y="${girar ? cy - 3 : cy - 1}" width="12" height="4" fill="#ffffff"/>`;
+                }
                 if (inf.tipo === 'cerrada') return '';
                 return `<circle cx="${cx}" cy="${cy}" r="13" fill="${inf.tipo === 'prestado' ? '#ffffff' : pal.head}" stroke="${pal.dark}" stroke-width="1.5"${inf.tipo === 'prestado' ? ' stroke-dasharray="3 2"' : ''}/>` + T(cx, cy + 4, inicialesDe(corto(inf.nombre)), { size: 10, weight: 800, fill: pal.dark });
             };
@@ -1301,13 +1321,18 @@
             const nombreGrupo = (zi) => zi < 0 ? 'SIN ZONA' : `ZONA ${zi + 1} · ${configZonas[zi].supervisor}`;
             // Posiciones verticales de cada brazo (de arriba hacia abajo), con encabezado de supervisor al iniciar cada zona
             const posicionesLado = (lista) => {
-                const out = []; let y = ySide0, prev = null;
+                const grupos = [];
                 lista.forEach(it => {
-                    if (it.zi !== prev) { y += headH; prev = it.zi; out.push({ it, y, nuevoGrupo: true }); }
-                    else out.push({ it, y, nuevoGrupo: false });
-                    y += cellH;
+                    const g = grupos[grupos.length - 1];
+                    if (g && g.zi === it.zi) g.items.push(it); else grupos.push({ zi: it.zi, items: [it] });
                 });
-                return { out, alto: y - ySide0 };
+                let y = ySide0;
+                grupos.forEach(g => {
+                    if (!girar) { g.headY = y; y += headH; }
+                    g.tiles = g.items.map(it => { const t = { it, y }; y += cellH; return t; });
+                    if (girar) { g.headY = y - 4; y += headH; }
+                });
+                return { grupos, alto: y - ySide0 };
             };
             const izqVisual = izq.slice().reverse();   // arriba = la más cercana al fondo
             const posIzq = posicionesLado(izqVisual), posDer = posicionesLado(der);
@@ -1331,13 +1356,17 @@
             const linD = partirTexto(desc.length ? desc.join(', ') : 'Nadie', 88);
             const zonasY = yB + 50, legendY = zonasY + 22, footY = legendY + 18;
             const footH = 30 + Math.max(linA.length, linD.length) * 13;
-            const H = footY + footH + 12;
+            const off = girar ? 40 : 0;
+            const H = footY + footH + 12 + off;
 
             let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">
                 <defs><pattern id="pisoCac" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#f8fafc"/><path d="M36 0H0V36" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern></defs>
                 <rect width="${W}" height="${H}" fill="#ffffff"/>`;
             s += T(W / 2, 30, 'CAC · Distribución de Ventanillas', { size: 20, weight: 800 });
             s += T(W / 2, 52, modoFijo ? `Distribución fija · ${mesActualDesc}` : `${nombresDiaLargo[f.getDay()]} ${f.getDate()} de ${mesActualDesc}`, { size: 13, weight: 600, fill: '#475569' });
+            s += `<g transform="translate(0 ${off})">`;
+            s += girar ? `<g transform="rotate(180 ${W / 2} ${(62 + yB) / 2})">` : '<g>';
+            rotTxt = girar;
             s += `<rect x="20" y="62" width="1080" height="${yB - 62}" fill="url(#pisoCac)" stroke="#1e293b" stroke-width="6" rx="4"/>`;
 
             // --- Fila superior (fondo de la U): asesor contra la pared, cliente hacia el centro ---
@@ -1348,13 +1377,14 @@
                 const gx = x0 + i * cw, gw = (k - i) * cw;
                 let txt = nombreGrupo(zi); const maxC = Math.floor((gw - 8) / 6.3);
                 if (txt.length > maxC) txt = txt.substring(0, Math.max(maxC - 1, 3)) + '…';
+                const hy = girar ? topY - headH + rowH - 4 : topY - headH;
                 s += `<rect x="${gx}" y="${topY - headH - 2}" width="${gw}" height="${headH + rowH - 4}" rx="7" fill="none" stroke="${pal.dark}" stroke-width="1.5" stroke-dasharray="5 3"/>`;
-                s += `<rect x="${gx + 4}" y="${topY - headH}" width="${gw - 8}" height="${headH - 3}" rx="4" fill="${pal.head}"/>` + T(gx + gw / 2, topY - 6, txt, { size: 9.5, weight: 800, fill: pal.dark });
+                s += `<rect x="${gx + 4}" y="${hy}" width="${gw - 8}" height="${headH - 3}" rx="4" fill="${pal.head}"/>` + T(gx + gw / 2, hy + 12, txt, { size: 9.5, weight: 800, fill: pal.dark });
                 i = k;
             }
             arriba.forEach((it, idx) => {
                 const pal = it.zi < 0 ? PALETA_SIN_ZONA : PALETA_ZONAS[it.zi % 5], inf = infoVentanilla(it.v);
-                const cx = x0 + idx * cw, cy = topY, mx = cx + cw / 2;
+                const cx = x0 + idx * cw, cy = girar ? topY - headH : topY, mx = cx + cw / 2;
                 const [dF, dS] = colorEscritorio(inf);
                 s += `<rect x="${cx + 2}" y="${cy}" width="${cw - 4}" height="${rowH - 8}" rx="6" fill="${pal.light}" stroke="${pal.head}" stroke-width="1.5"/>`;
                 s += `<rect x="${mx - 18}" y="${cy + 4}" width="36" height="16" rx="4" fill="${pal.head}" stroke="${pal.dark}" stroke-width="1"/>` + T(mx, cy + 16, `V${it.v}`, { size: 11, weight: 800, fill: pal.dark });
@@ -1362,7 +1392,7 @@
                 s += avatar(mx, cy + 44, inf, pal);
                 s += `<rect x="${cx + 7}" y="${cy + 54}" width="${cw - 14}" height="20" rx="3" fill="${dF}" stroke="${dS}" stroke-width="1.2"/>`;
                 if (inf.tipo === 'ocupada' || inf.tipo === 'prestado') s += `<rect x="${mx - 12}" y="${cy + 57}" width="24" height="5" rx="1" fill="#1e293b"/>`;
-                partirTexto(inf.texto, Math.floor(cw / 6.2)).slice(0, 2).forEach((ln, li) => { s += T(mx, cy + 86 + li * 10, ln, Object.assign({ size: 9, weight: 800 }, estiloTexto(inf))); });
+                ordenLineas(partirTexto(inf.texto, Math.floor(cw / 6.2)).slice(0, 2)).forEach((ln, li) => { s += T(mx, cy + 86 + li * 10, ln, Object.assign({ size: 9, weight: 800 }, estiloTexto(inf))); });
                 s += `<rect x="${mx - 12}" y="${cy + 102}" width="24" height="9" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>`;
             });
 
@@ -1379,23 +1409,21 @@
                 o += `<rect x="${px(80, 20)}" y="${y + 5}" width="20" height="${h - 10}" rx="3" fill="${dF}" stroke="${dS}" stroke-width="1.2"/>`;
                 if (inf.tipo === 'ocupada' || inf.tipo === 'prestado') o += `<rect x="${px(83, 5)}" y="${cyM - 12}" width="5" height="24" rx="1" fill="#1e293b"/>`;
                 o += `<rect x="${px(106, 10)}" y="${cyM - 11}" width="10" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>`;
-                const lineas = partirTexto(inf.texto, 15).slice(0, 2);
+                const lineas = ordenLineas(partirTexto(inf.texto, 15).slice(0, 2));
                 const tx = lado === 'L' ? bx + 124 : bx + sideW - 124;
                 lineas.forEach((ln, li) => { o += T(tx, cyM + 4 + (li - (lineas.length - 1) / 2) * 11, ln, Object.assign({ size: 9.5, weight: 800, anchor: lado === 'L' ? 'start' : 'end' }, estiloTexto(inf))); });
                 return o;
             };
             const dibujarLado = (pos, lado) => {
                 const bx = lado === 'L' ? 34 : W - 34 - sideW;
-                pos.out.forEach((p, i) => {
-                    if (!p.nuevoGrupo) return;
-                    let j = i + 1; while (j < pos.out.length && !pos.out[j].nuevoGrupo) j++;
-                    const zi = p.it.zi, pal = zi < 0 ? PALETA_SIN_ZONA : PALETA_ZONAS[zi % 5];
-                    const gy = p.y - headH, gh = headH + (j - i) * cellH - 4;
-                    let txt = nombreGrupo(zi); if (txt.length > 36) txt = txt.substring(0, 35) + '…';
+                pos.grupos.forEach(g => {
+                    const pal = g.zi < 0 ? PALETA_SIN_ZONA : PALETA_ZONAS[g.zi % 5];
+                    const gy = girar ? g.tiles[0].y : g.headY, gh = headH + g.tiles.length * cellH - 4;
+                    let txt = nombreGrupo(g.zi); if (txt.length > 36) txt = txt.substring(0, 35) + '…';
                     s += `<rect x="${bx - 4}" y="${gy - 2}" width="${sideW + 8}" height="${gh + 2}" rx="7" fill="none" stroke="${pal.dark}" stroke-width="1.5" stroke-dasharray="5 3"/>`;
-                    s += `<rect x="${bx}" y="${gy}" width="${sideW}" height="${headH - 3}" rx="4" fill="${pal.head}"/>` + T(bx + sideW / 2, gy + 12, txt, { size: 9.5, weight: 800, fill: pal.dark });
+                    s += `<rect x="${bx}" y="${g.headY}" width="${sideW}" height="${headH - 3}" rx="4" fill="${pal.head}"/>` + T(bx + sideW / 2, g.headY + 12, txt, { size: 9.5, weight: 800, fill: pal.dark });
+                    g.tiles.forEach(t => { s += celdaLateral(t.it, lado, t.y); });
                 });
-                pos.out.forEach(p => { s += celdaLateral(p.it, lado, p.y); });
             };
             dibujarLado(posIzq, 'L');   // arriba el fondo, abajo la entrada
             dibujarLado(posDer, 'R');
@@ -1421,13 +1449,16 @@
                 s += `<circle cx="${ax}" cy="${yB - 64}" r="11" fill="#e2e8f0" stroke="#334155" stroke-width="1.2"/>` + T(ax, yB - 60, inicialesDe(n), { size: 9, weight: 800 });
             });
             s += `<rect x="${xc + 5}" y="${yB - 54}" width="110" height="18" rx="8" fill="#d4a373" stroke="#92400e" stroke-width="1.2"/>` + T(xc + 60, yB - 41, 'RECEPCIÓN', { size: 8.5, weight: 800, fill: '#78350f', spacing: 1 });
-            partirTexto(recep.length ? recep.join(' · ') : 'Sin personal', 22).slice(0, 2).forEach((ln, i) => { s += T(xc + 60, yB - 24 + i * 10, ln, { size: 8.5, weight: 800, fill: recep.length ? '#0f172a' : '#94a3b8', italic: !recep.length }); });
+            ordenLineas(partirTexto(recep.length ? recep.join(' · ') : 'Sin personal', 22).slice(0, 2)).forEach((ln, i) => { s += T(xc + 60, yB - 24 + i * 10, ln, { size: 8.5, weight: 800, fill: recep.length ? '#0f172a' : '#94a3b8', italic: !recep.length }); });
 
             // Puerta de entrada (lado abierto de la U)
             const dx0 = xc - 110;
             s += `<rect x="${dx0}" y="${yB - 4}" width="100" height="8" fill="#ffffff"/>`;
             s += `<path d="M${dx0} ${yB} A50 50 0 0 1 ${dx0 + 50} ${yB - 50}" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="${dx0}" y1="${yB}" x2="${dx0 + 50}" y2="${yB - 50}" stroke="#059669" stroke-width="3"/>`;
             s += `<polygon points="${dx0 + 50},${yB + 8} ${dx0 + 42},${yB + 18} ${dx0 + 58},${yB + 18}" fill="#059669"/>` + T(dx0 + 50, yB + 31, 'ENTRADA', { size: 10, weight: 800, fill: '#059669', spacing: 2 });
+
+            rotTxt = false;
+            s += `</g>`; // fin del edificio
 
             // Leyenda de zonas
             let zx = 30;
@@ -1456,7 +1487,7 @@
             };
             s += caja(20, tituloA, linA);
             s += caja(565, tituloD, linD);
-            return s + `</svg>`;
+            return s + `</g></svg>`;
         }
 
         // Cuántas ventanillas van en cada brazo de la U
